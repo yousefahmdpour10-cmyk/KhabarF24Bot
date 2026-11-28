@@ -13,6 +13,10 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -157,6 +161,102 @@ CANDIDATES = [
 ]
 
 
+# ----------------------------------------------------------------------
+# بخش ۲: فیدهای فارسی خودِ ربات؛ کدام‌یک «خبر قیمت روز» دارد؟
+# ----------------------------------------------------------------------
+
+PRICE_KEYWORDS = {
+    "car": ("قیمت خودرو", "قیمت ماشین", "قیمت روز خودرو", "جدول قیمت خودرو"),
+    "gold": ("قیمت طلا", "طلای 18", "طلای ۱۸", "قیمت سکه", "سکه امامی"),
+    "dollar": ("قیمت دلار", "دلار آزاد", "نرخ دلار"),
+    "tether": ("قیمت تتر", "نرخ تتر"),
+    "bitcoin": ("قیمت بیت کوین", "قیمت بیت‌کوین", "قیمت بیتکوین"),
+}
+
+_ITEM_RE = re.compile(r"<(?:item|entry)\b.*?</(?:item|entry)>", re.S | re.I)
+_TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.S | re.I)
+_LINK_RE = re.compile(r"<link[^>]*>(?:<!\[CDATA\[)?\s*(https?://[^<\s\]]+)|<link[^>]*href=[\"'](https?://[^\"']+)", re.S | re.I)
+
+
+def norm(text):
+    """نرمال‌سازی ساده: ی/ک عربی، نیم‌فاصله، فاصله‌ی اضافه."""
+
+    text = (text or "").replace("ي", "ی").replace("ك", "ک").replace("\u200c", " ")
+    text = re.sub(r"<!\[CDATA\[|\]\]>", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def feed_items(xml):
+    """[(عنوان، لینک)] از RSS/Atom (با regex؛ بدون وابستگی)."""
+
+    items = []
+
+    for block in _ITEM_RE.findall(xml or ""):
+        title = _TITLE_RE.search(block)
+        link = _LINK_RE.search(block)
+
+        if title:
+            href = (link.group(1) or link.group(2)) if link else ""
+            items.append((norm(title.group(1)), href or ""))
+
+    return items
+
+
+def scan_one(source):
+    name = getattr(source, "name", "?")
+    url = getattr(source, "url", "")
+    status, ctype, text, error = call(url, timeout=15)
+    items = feed_items(text) if status == 200 else []
+    hits = {}
+
+    for title, link in items:
+        compact = norm(title).replace("\u200c", " ")
+
+        for kind, words in PRICE_KEYWORDS.items():
+            if any(norm(w) in compact for w in words):
+                hits.setdefault(kind, []).append((title, link))
+
+    return name, url, status, error, len(items), hits
+
+
+def scan_feeds():
+    try:
+        from config.sources import load_sources
+
+        sources = [
+            s for s in load_sources()
+            if str(getattr(s, "source_type", "")).lower() == "rss"
+            and getattr(s, "enabled", True)
+            and str(getattr(s, "language", "")).lower() == "fa"
+            and getattr(s, "url", "")
+        ]
+    except Exception as exc:
+        print(f"(cannot load your sources: {type(exc).__name__}: {exc})")
+        return {}, [], []
+
+    print(f"\n{'=' * 60}\nفیدهای فارسی خودِ ربات: {len(sources)} منبع\n")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(scan_one, sources))
+
+    by_kind, reached, failed = {}, [], []
+
+    for name, url, status, error, count, hits in results:
+        mark = "ok " if status == 200 and count else ("EMPTY" if status == 200 else f"[{status or 'ERR'}]")
+        found = ", ".join(f"{k}={len(v)}" for k, v in hits.items()) or "-"
+        print(f"{mark:<6} {name} | items={count} | price articles: {found}")
+
+        (reached if status == 200 and count else failed).append(name)
+
+        for kind, entries in hits.items():
+            by_kind.setdefault(kind, []).append(name)
+
+            for title, link in entries[:2]:
+                print(f"           {kind}: {title[:80]}\n                  {link[:110]}")
+
+    return by_kind, reached, failed
+
+
 def main():
     print("Price check | از سرور GitHub\n")
     reachable, failed = [], []
@@ -187,10 +287,16 @@ def main():
         (reachable if usable else failed).append(ident)
         print()
 
-    print("=" * 60)
+    by_kind, feeds_ok, feeds_failed = scan_feeds()
+
+    print("\n" + "=" * 60)
     print(
-        "RESULT | reachable: " + (", ".join(reachable) or "none")
-        + " | failed_or_blocked: " + (", ".join(failed) or "none")
+        "RESULT | apis_reachable: " + (", ".join(reachable) or "none")
+        + " | apis_failed_or_blocked: " + (", ".join(failed) or "none")
+    )
+    print(
+        "RESULT | persian_feeds_ok=%d failed=%d | " % (len(feeds_ok), len(feeds_failed))
+        + " | ".join(f"{k}_articles_in: {', '.join(v)}" for k, v in sorted(by_kind.items()))
     )
 
 
