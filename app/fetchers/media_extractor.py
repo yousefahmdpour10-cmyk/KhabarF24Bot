@@ -224,6 +224,18 @@ JSON_SCRIPT_IDS = {
     "__APOLLO_STATE__",
 }
 
+# لوگوی متحرک، انیمیشن برند، پس‌زمینه‌ی تزئینی و مانند آن ویدئوی خبر
+# نیست (مثال: .../branding-2024/logo-animation-black.mp4 روی ده‌ها خبر
+# Decrypt، و bubbles_01_webm.webm روی یک خبر CNBC). فقط «مسیر» آدرس
+# بررسی می‌شود، با مرز کلمه.
+DECORATIVE_VIDEO_RE = re.compile(
+    r"(?<![a-z0-9])"
+    r"(logo|branding|bumper|spinner|loader|preloader|bubbles|"
+    r"background|backdrop|ambient|favicon)"
+    r"(?![a-z0-9])",
+    re.IGNORECASE,
+)
+
 PLACEHOLDER_IMAGE_RE = re.compile(
     r"(googleusercontent\.com|news\.google\.com|gstatic\.com"
     r"|favicon|apple-touch-icon"
@@ -672,6 +684,12 @@ class MediaCollector:
             url,
             media_type,
         ):
+            return
+
+        # ----------------------------------------------------------
+        # لوگوی متحرک / پس‌زمینه‌ی تزئینی ویدئوی خبر نیست.
+        # ----------------------------------------------------------
+        if DECORATIVE_VIDEO_RE.search(url_path(url)):
             return
 
         # ----------------------------------------------------------
