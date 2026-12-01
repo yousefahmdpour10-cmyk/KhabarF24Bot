@@ -173,6 +173,8 @@ PRICE_KEYWORDS = {
     "bitcoin": ("قیمت بیت کوین", "قیمت بیت‌کوین", "قیمت بیتکوین"),
 }
 
+_ANCHOR_RE = re.compile(r"""<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", re.S | re.I)
+_TAG_RE = re.compile(r"<[^>]+>")
 _ITEM_RE = re.compile(r"<(?:item|entry)\b.*?</(?:item|entry)>", re.S | re.I)
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.S | re.I)
 _LINK_RE = re.compile(r"<link[^>]*>(?:<!\[CDATA\[)?\s*(https?://[^<\s\]]+)|<link[^>]*href=[\"'](https?://[^\"']+)", re.S | re.I)
@@ -202,11 +204,35 @@ def feed_items(xml):
     return items
 
 
+def page_links(html, base):
+    """[(متن لینک، آدرس)] از صفحه‌ی HTML (برای منابع website)."""
+
+    from urllib.parse import urljoin
+
+    items = []
+
+    for href, inner in _ANCHOR_RE.findall(html or ""):
+        title = norm(_TAG_RE.sub(" ", inner))
+
+        if len(title) >= 8:
+            items.append((title, urljoin(base, href)))
+
+    return items
+
+
 def scan_one(source):
     name = getattr(source, "name", "?")
-    url = getattr(source, "url", "")
+    kind = str(getattr(source, "source_type", "")).lower()
+    url = getattr(source, "url", "") or getattr(source, "website_url", "")
     status, ctype, text, error = call(url, timeout=15)
-    items = feed_items(text) if status == 200 else []
+
+    if status != 200:
+        items = []
+    elif kind == "website":
+        items = page_links(text, url)
+    else:
+        items = feed_items(text)
+
     hits = {}
 
     for title, link in items:
@@ -225,10 +251,10 @@ def scan_feeds():
 
         sources = [
             s for s in load_sources()
-            if str(getattr(s, "source_type", "")).lower() == "rss"
+            if str(getattr(s, "source_type", "")).lower() in ("rss", "website")
             and getattr(s, "enabled", True)
             and str(getattr(s, "language", "")).lower() == "fa"
-            and getattr(s, "url", "")
+            and (getattr(s, "url", "") or getattr(s, "website_url", ""))
         ]
     except Exception as exc:
         print(f"(cannot load your sources: {type(exc).__name__}: {exc})")
@@ -244,7 +270,7 @@ def scan_feeds():
     for name, url, status, error, count, hits in results:
         mark = "ok " if status == 200 and count else ("EMPTY" if status == 200 else f"[{status or 'ERR'}]")
         found = ", ".join(f"{k}={len(v)}" for k, v in hits.items()) or "-"
-        print(f"{mark:<6} {name} | items={count} | price articles: {found}")
+        print(f"{mark:<6} {name} | links/items={count} | price articles: {found}")
 
         (reached if status == 200 and count else failed).append(name)
 
