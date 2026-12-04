@@ -38,6 +38,16 @@ INCLUDE_SUBSTITUTES = False
 # نمی‌شود. (اگر True شود، پست نتیجه ترکیب را هم دارد.)
 INCLUDE_LINEUP_IN_RESULT = False
 
+# لیگ‌هایی که اصلاً دنبال نمی‌شوند (بازی زیاد، ارزش خبری کم). لیگ کنفرانس
+# اروپا: برای برگرداندنش این اسم را از مجموعه حذف کن.
+SKIP_LEAGUE_SLUGS = {"uefa.europa.conf"}
+
+# پست «نتیجه» فقط تا این‌قدر بعد از شروع بازی منتشر می‌شود (بازی حدود ۲
+# ساعت طول می‌کشد؛ نتیجه‌ی بیش از ~۷ ساعت بعد از پایان دیگر خبر نیست). بازی‌های
+# قدیمی‌تر فقط برای حافظه‌ی ۳۶ ساعته نگه داشته می‌شوند و پست نمی‌شوند. با این
+# سقف، بعد از ری‌استارت یا وقفه، انبوه نتیجه‌های قدیمی یک‌جا منتشر نمی‌شود.
+RESULT_MAX_AGE_SECONDS = 9 * 3600
+
 # ESPN ترکیب اصلی را حدود یک ساعت قبل از شروع در گزارش بازی می‌گذارد.
 # بازی‌ای را بررسی می‌کنیم که کمتر از این مدت تا شروعش مانده...
 LINEUP_WINDOW_SECONDS = 95 * 60
@@ -96,7 +106,15 @@ class SportsApiFetcher(BaseFetcher):
             f"{_last_poll_summary or 'not run yet (outside 10:00-01:59 UTC, or waiting)'}"
         )
 
-        return [self._make_news(data) for data in _cache.values()]
+        now = time.time()
+
+        return [
+            self._make_news(data)
+            for data in _cache.values()
+            if data.get("kind") == "lineup"
+            or now - data.get("kickoff_ts", data["found_at"])
+            <= RESULT_MAX_AGE_SECONDS
+        ]
 
     # ------------------------------------------------------------------
     # دریافت
@@ -131,6 +149,9 @@ class SportsApiFetcher(BaseFetcher):
         total_events = total_finished = new_matches = new_lineups = 0
 
         for slug, league_name in FOLLOWED_LEAGUES.items():
+
+            if slug in SKIP_LEAGUE_SLUGS:
+                continue
 
             for date in dates:
 
