@@ -1,0 +1,209 @@
+"""
+Video Page Check
+
+آزمایش دستی (روی GitHub): یک صفحه (یا چند صفحه) را باز می‌کند و می‌گوید
+ویدئویش از سرور GitHub پیدا می‌شود یا نه.
+
+برای هر آدرس:
+- کد HTTP (DNS/مسدود/captcha)، عنوان صفحه
+- نتیجه‌ی همان media_extractor ربات (ویدئو، نوع، embed، عکس)
+- آدرس mp4/m3u8 داخل متن صفحه
+- ffprobe روی آدرس‌های پیداشده (مدت و ابعاد)
+- اگر صفحه فهرست بود: لینک‌های «خلاصه/ویدیو» و دنبال‌کردن چند تای اول
+
+متغیر محیطی VIDEO_URLS: آدرس‌ها، با فاصله یا خط جدید.
+"""
+
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.fetchers.media_extractor import extract_page_media  # noqa: E402
+
+DEFAULT_URLS = (
+    "https://football360.ir/ "
+    "https://www.digikala.com/mag/category/video/highlights/"
+)
+URLS = [u for u in re.split(r"\s+", os.getenv("VIDEO_URLS", "").strip() or DEFAULT_URLS) if u]
+MAX_FOLLOW = 2
+
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+)
+KEYWORDS = ("خلاصه", "ویدیو", "ویدئو", "video", "highlight")
+
+MEDIA_RE = re.compile(
+    r"""https?:(?:\\?/|\\u002[Ff]){2}(?:[^\s"'<>\\]|\\/|\\u002[Ff]|\\u0026)+?\.(?:m3u8|mp4)(?:\?(?:[^\s"'<>\\]|\\/|\\u0026)*)?""",
+    re.IGNORECASE,
+)
+ANCHOR_RE = re.compile(r"""<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", re.S | re.I)
+TAG_RE = re.compile(r"<[^>]+>")
+
+results = []
+
+
+def fetch(url, timeout=25):
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+            "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+        },
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return (
+                response.status,
+                response.geturl(),
+                response.read(3_000_000).decode("utf-8", "ignore"),
+                "",
+            )
+
+    except urllib.error.HTTPError as exc:
+        try:
+            body = exc.read(1200).decode("utf-8", "ignore")
+        except Exception:
+            body = ""
+
+        return exc.code, url, body, f"HTTP {exc.code}"
+
+    except Exception as exc:
+        return 0, url, "", f"{type(exc).__name__}: {exc}"
+
+
+def flat(text, limit=140):
+    return re.sub(r"\s+", " ", text or "").strip()[:limit]
+
+
+def clean(url):
+    return (
+        url.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/")
+        .replace("\\u0026", "&").rstrip("\\),;]}")
+    )
+
+
+def ffprobe(url, referer):
+    command = [
+        "ffprobe", "-v", "error", "-user_agent", USER_AGENT,
+        "-headers", f"Referer: {referer}\r\n",
+        "-show_entries", "format=duration:stream=width,height", "-of", "default=nw=1", url,
+    ]
+
+    try:
+        out = subprocess.run(command, capture_output=True, text=True, timeout=45)
+    except FileNotFoundError:
+        return None, "ffprobe is not installed"
+    except subprocess.TimeoutExpired:
+        return None, "ffprobe timed out (45s)"
+
+    info = dict(line.split("=", 1) for line in out.stdout.splitlines() if "=" in line)
+
+    if out.returncode != 0 or "width" not in info:
+        return None, (out.stderr.strip().splitlines() or ["no output"])[-1][:140]
+
+    try:
+        return float(info.get("duration", "")), f"{info.get('width')}x{info.get('height')}"
+    except ValueError:
+        return None, f"no duration (live stream?) {info.get('width')}x{info.get('height')}"
+
+
+def list_links(html, base):
+    """لینک‌های هم‌دامنه با کلمه‌ی «خلاصه/ویدیو»، بدون تکرار."""
+
+    host = urlparse(base).netloc
+    seen, links = set(), []
+
+    for href, inner in ANCHOR_RE.findall(html or ""):
+        title = flat(TAG_RE.sub(" ", inner), 90)
+        target = urljoin(base, href)
+
+        if len(title) < 6 or target in seen or urlparse(target).netloc != host:
+            continue
+
+        if any(k in (title + " " + target).lower() for k in KEYWORDS):
+            seen.add(target)
+            links.append((title, target))
+
+    return links
+
+
+def check(url, depth=0):
+    pad = "  " * depth
+    print(f"\n{pad}{'=' * 56}\n{pad}URL {url}")
+
+    status, final, html, error = fetch(url)
+    blocked = status in (401, 403, 429) or "captcha" in html.lower()[:6000] or "just a moment" in html.lower()[:3000]
+    print(f"{pad}[{status or 'ERR'}] {error or 'ok'} | {len(html)} chars" + (f" | redirected to {final}" if final != url else ""))
+
+    row = {"url": url, "status": status, "video": False, "ffprobe_ok": False, "blocked": blocked, "links": 0}
+    results.append(row)
+
+    if status != 200:
+        if html:
+            print(f"{pad}body: {flat(html)}")
+        return
+
+    title = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
+    print(f"{pad}title: {flat(title.group(1), 90) if title else '-'}" + ("   [captcha/blocked page?]" if blocked else ""))
+
+    video, vtype, image, embed = extract_page_media(html, final)
+    print(f"{pad}media_extractor -> video={video or '-'}")
+    print(f"{pad}                   type={vtype or '-'} | embed={embed or '-'} | image={'yes' if image else 'no'}")
+    print(f"{pad}og:video={'og:video' in html} | VideoObject={'VideoObject' in html} | <video> tags={html.lower().count('<video')}")
+
+    candidates = [video] if video else []
+    candidates += [clean(m) for m in MEDIA_RE.findall(html) if clean(m) not in candidates]
+    print(f"{pad}media URLs found in the page: {len(candidates)}")
+
+    for media in candidates[:3]:
+        duration, note = ffprobe(media, f"{urlparse(final).scheme}://{urlparse(final).netloc}/")
+        kind = "m3u8" if ".m3u8" in media.lower() else "mp4"
+        print(f"{pad}  [{kind}] {media[:130]}")
+        print(f"{pad}        ffprobe: {'OK %.0fs %s' % (duration, note) if duration else 'FAILED - ' + note}")
+
+        if duration:
+            row["ffprobe_ok"] = True
+
+    row["video"] = bool(candidates)
+
+    links = list_links(html, final)
+    row["links"] = len(links)
+
+    if depth == 0 and not candidates and links:
+        print(f"{pad}no video on this page, but {len(links)} 'highlight/video' links; first ones:")
+
+        for text, target in links[:6]:
+            print(f"{pad}   - {text} | {target[:100]}")
+
+        for text, target in links[:MAX_FOLLOW]:
+            check(target, depth + 1)
+
+
+def main():
+    print(f"Video page check | {len(URLS)} URL(s) from GitHub")
+
+    for url in URLS:
+        check(url)
+
+    print("\n" + "=" * 60)
+
+    for row in results:
+        short = urlparse(row["url"]).netloc + urlparse(row["url"]).path[:40]
+        print(
+            f"RESULT | {short} | status={row['status'] or 'ERR'} | video_url_found={row['video']} "
+            f"| ffprobe_ok={row['ffprobe_ok']} | blocked_or_captcha={row['blocked']} | links={row['links']}"
+        )
+
+
+if __name__ == "__main__":
+    main()
