@@ -27,6 +27,7 @@ FOLLOWED_LEAGUES: Dict[str, str] = {
     "uefa.champions": "Champions League",
     "uefa.europa": "Europa League",
     "uefa.europa.conf": "Conference League",
+    "ksa.1": "Saudi Pro League",
 }
 
 # سقف رسمی منتشر نشده؛ برای مؤدب بودن بین درخواست‌ها فاصله می‌گذاریم
@@ -129,4 +130,4 @@ class EspnClient:
         return await self._get(
             f"{BASE_URL}/{league_slug}/summary",
             {"event": event_id},
-                            )
+        )
