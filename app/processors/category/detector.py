@@ -1,18 +1,21 @@
+
 """
 Category Detector
 
-تشخیص دسته‌بندی اصلی خبر.
+تشخیص دسته اصلی خبرهای KhabarF24.
 
-ترتیب اولویت:
-politics
-economy
-technology
-health
-weather
-iran
-sport
+دسته‌ها:
+politics, economy, technology, health, weather, iran, sport
+
+اصول:
+- متن خبر معیار اصلی تشخیص دسته است.
+- source_category_hint به‌تنهایی دسته ایجاد نمی‌کند.
+- ایران یک زمینه جغرافیایی است و نباید موضوع اصلی خبر را بپوشاند.
+- تشخیص رشته ورزشی بر عهده SportDetector است.
 """
 
+import re
+import unicodedata
 from collections import defaultdict
 
 from app.models.raw_news import RawNews
@@ -21,13 +24,8 @@ from app.utils.logger import logger
 from app.utils.text_matching import keyword_in_text
 
 
-# حداقل امتیاز لازم برای انتخاب یک دسته
 MIN_CATEGORY_SCORE = 2
-
-
-# ----------------------------------------------------------------------
-# اولویت دسته‌ها در صورت مساوی بودن امتیاز
-# ----------------------------------------------------------------------
+MAX_CATEGORY_SCORE = 20
 
 CATEGORY_PRIORITY = (
     "politics",
@@ -39,243 +37,359 @@ CATEGORY_PRIORITY = (
     "sport",
 )
 
-
-# ----------------------------------------------------------------------
-# دسته‌هایی که source hint آن‌ها می‌تواند کمک‌کننده باشد.
-#
-# source hint فقط یک امتیاز کمکی است و نباید جای متن خبر را بگیرد.
-# ----------------------------------------------------------------------
-
-SOURCE_PRIOR_CATEGORIES = {
+# دسته‌های موضوعی که در صورت وجود شواهد معتبر،
+# بر دسته جغرافیایی ایران اولویت دارند.
+SUBJECT_CATEGORIES = {
+    "politics",
     "economy",
     "technology",
     "health",
     "weather",
-}
-
-SOURCE_PRIOR_SCORE = 3
-
-
-# ----------------------------------------------------------------------
-# Sport source hints
-#
-# این‌ها فقط برای تشخیص رشته توسط SportDetector معتبرند.
-# CategoryDetector نباید صرفاً به خاطر این hintها خبر را ورزشی کند.
-# ----------------------------------------------------------------------
-
-SPORT_HINTS = {
     "sport",
-    "sports",
-    "football",
-    "basketball",
-    "volleyball",
-    "tennis",
-    "wrestling",
-    "boxing",
-    "mma",
-    "formula1",
-    "formula_1",
-    "motogp",
-    "motorsport",
-    "cycling",
-    "swimming",
-    "athletics",
-    "golf",
-    "baseball",
-    "american_football",
-    "rugby",
-    "table_tennis",
-    "badminton",
-    "handball",
-    "chess",
-    "esports",
-    "futsal",
-    "weightlifting",
-    "taekwondo",
-    "karate",
-    "judo",
-    "gymnastics",
 }
+
+# کلمات ضعیف سیاسی؛ حضور نام کشور یا سیاستمدار به‌تنهایی
+# نباید هر خبری را سیاسی کند.
+WEAK_POLITICAL_KEYWORDS = {
+    "اسرائیل",
+    "فلسطین",
+    "غزه",
+    "حماس",
+    "حزب الله",
+    "اوکراین",
+    "روسیه",
+    "ترامپ",
+    "بایدن",
+    "نتانیاهو",
+    "پوتین",
+    "زلنسکی",
+    "عراقچی",
+    "پزشکیان",
+    "خامنه ای",
+    "رهبر انقلاب",
+    "israel",
+    "gaza",
+    "hamas",
+    "hezbollah",
+    "ukraine",
+    "russia",
+    "trump",
+    "netanyahu",
+    "putin",
+    "zelensky",
+}
+
+# نشانه‌های قوی موضوع سیاسی
+STRONG_POLITICAL_KEYWORDS = {
+    "رئیس جمهور",
+    "رئیس جمهوری",
+    "نخست وزیر",
+    "وزیر خارجه",
+    "وزیر امور خارجه",
+    "انتخابات",
+    "انتخابات ریاست جمهوری",
+    "پارلمان",
+    "مجلس",
+    "دولت",
+    "کابینه",
+    "مذاکرات",
+    "مذاکرات هسته ای",
+    "دیپلماسی",
+    "تحریم",
+    "تحریم ها",
+    "قطعنامه",
+    "سازمان ملل",
+    "شورای امنیت",
+    "ناتو",
+    "آتش بس",
+    "جنگ",
+    "حمله نظامی",
+    "حمله هوایی",
+    "حمله موشکی",
+    "حمله پهپادی",
+    "درگیری نظامی",
+    "درگیری مسلحانه",
+    "عملیات نظامی",
+    "موشک بالستیک",
+    "پدافند هوایی",
+    "حکومت نظامی",
+    "بحران سیاسی",
+    "بحران دیپلماتیک",
+    "president",
+    "prime minister",
+    "foreign minister",
+    "foreign ministry",
+    "election",
+    "parliament",
+    "government",
+    "diplomacy",
+    "sanctions",
+    "united nations",
+    "security council",
+    "ceasefire",
+    "military attack",
+    "airstrike",
+    "missile attack",
+    "armed conflict",
+    "military conflict",
+    "state of emergency",
+}
+
+
+def normalize_text(value) -> str:
+    """نرمال‌سازی متن فارسی و انگلیسی."""
+
+    if value is None:
+        return ""
+
+    text = unicodedata.normalize("NFKC", str(value))
+
+    replacements = {
+        "ي": "ی",
+        "ى": "ی",
+        "ك": "ک",
+        "ة": "ه",
+        "ۀ": "ه",
+        "ؤ": "و",
+        "إ": "ا",
+        "أ": "ا",
+        "آ": "ا",
+        "\u200c": " ",
+        "\u200f": " ",
+        "\u200e": " ",
+        "\ufeff": " ",
+    }
+
+    for old, new in replacements.items():
+        text = text.replace(old, new)
+
+    text = text.casefold()
+    text = re.sub(r"[\u064b-\u065f\u0670]", "", text)
+    text = re.sub(r"[^\w\s]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+def normalized_keyword_match(keyword: str, text: str) -> bool:
+    """
+    تطبیق کلیدواژه پس از نرمال‌سازی.
+
+    از تابع پروژه برای حفظ رفتار مرز کلمات استفاده می‌شود.
+    """
+
+    normalized_keyword = normalize_text(keyword)
+    normalized_text = normalize_text(text)
+
+    if not normalized_keyword or not normalized_text:
+        return False
+
+    return keyword_in_text(normalized_keyword, normalized_text)
+
+
+def normalize_source_hints(value) -> set:
+    """
+    تبدیل source_category_hint به مجموعه‌ای از دسته‌ها.
+
+    ورودی می‌تواند رشته، لیست، tuple، set یا دیکشنری باشد.
+    رشته به‌اشتباه به حروف جداگانه تبدیل نمی‌شود.
+    """
+
+    if not value:
+        return set()
+
+    if isinstance(value, str):
+        items = [value]
+
+    elif isinstance(value, dict):
+        items = []
+
+        for key, enabled in value.items():
+            if enabled:
+                items.append(key)
+
+    elif isinstance(value, (list, tuple, set)):
+        items = list(value)
+
+    else:
+        items = [value]
+
+    result = set()
+
+    for item in items:
+        if not item:
+            continue
+
+        normalized = normalize_text(item)
+
+        if normalized:
+            result.add(normalized)
+
+    return result
+
+
+def unique_keywords(keywords) -> list:
+    """حذف کلیدواژه‌های تکراری پس از نرمال‌سازی."""
+
+    result = []
+    seen = set()
+
+    for keyword in keywords or []:
+        normalized = normalize_text(keyword)
+
+        if not normalized or normalized in seen:
+            continue
+
+        seen.add(normalized)
+        result.append(keyword)
+
+    return result
 
 
 class CategoryDetector:
-    """
-    تشخیص دسته اصلی خبر.
+    """تشخیص دسته اصلی خبر."""
 
-    SportDetector قبل از CategoryDetector اجرا می‌شود.
+    async def process(self, news: RawNews) -> RawNews:
 
-    بنابراین:
+        # --------------------------------------------------------------
+        # مرحله اول: تشخیص معتبر ورزش
+        # --------------------------------------------------------------
 
-    1. اگر SportDetector ورزش را معتبر تشخیص داده باشد:
-       category = sport
+        detected_sport = getattr(news, "sport", None)
 
-    2. اگر SportDetector ورزش را تشخیص نداده باشد:
-       source ورزشی به‌تنهایی نباید category=sport ایجاد کند.
-
-    3. دسته‌های سلامت، هواشناسی، اقتصاد، فناوری و سیاست
-       از روی محتوای واقعی خبر تشخیص داده می‌شوند.
-    """
-
-    async def process(
-        self,
-        news: RawNews,
-    ) -> RawNews:
-
-        # ==============================================================
-        # اگر SportDetector قبلاً رشته معتبر پیدا کرده،
-        # ورزش قطعی است.
-        # ==============================================================
-
-        detected_sport = getattr(
-            news,
-            "sport",
-            None,
-        )
-
-        if detected_sport:
-
+        if (
+            isinstance(detected_sport, str)
+            and normalize_text(detected_sport)
+            and normalize_text(detected_sport) not in {
+                "sport",
+                "sports",
+                "unknown",
+                "none",
+            }
+        ):
             news.category = "sport"
 
             logger.info(
-                "Category: sport | detected sport=%s",
+                "Category: sport | detected_sport=%s",
                 detected_sport,
             )
 
             return news
 
-        # ==============================================================
+        # --------------------------------------------------------------
         # متن خبر
-        # ==============================================================
+        # --------------------------------------------------------------
 
-        title = getattr(
-            news,
-            "title",
-            "",
-        ) or ""
+        title = getattr(news, "title", "") or ""
+        summary = getattr(news, "summary", "") or ""
+        content = getattr(news, "content", "") or ""
 
-        summary = getattr(
-            news,
-            "summary",
-            "",
-        ) or ""
+        primary_text = f"{title} {summary}".strip()
+        full_text = f"{primary_text} {content}".strip()
 
-        content = getattr(
-            news,
-            "content",
-            "",
-        ) or ""
-
-        primary_text = (
-            f"{title} {summary}"
-        ).strip()
+        normalized_primary = normalize_text(primary_text)
+        normalized_full = normalize_text(full_text)
 
         scores = defaultdict(int)
+        matched_keywords = defaultdict(list)
 
-        # ==============================================================
-        # امتیازدهی keywordها
+        # --------------------------------------------------------------
+        # امتیازدهی متن
         #
-        # عنوان + خلاصه = 2
-        # متن کامل     = 1
+        # عنوان و خلاصه: 2 امتیاز
+        # متن کامل: 1 امتیاز
         #
-        # این باعث می‌شود کلمات مهم عنوان وزن بیشتری داشته باشند.
-        # ==============================================================
+        # هر کلیدواژه در هر دسته فقط یک بار امتیاز می‌گیرد.
+        # --------------------------------------------------------------
 
         for category, keywords in CATEGORY_KEYWORDS.items():
 
-            for keyword in keywords:
+            category_seen = set()
 
-                if not keyword:
+            for keyword in unique_keywords(keywords):
+
+                normalized_keyword = normalize_text(keyword)
+
+                if not normalized_keyword:
                     continue
 
-                # ------------------------------------------------------
-                # عنوان و خلاصه
-                # ------------------------------------------------------
+                if normalized_keyword in category_seen:
+                    continue
 
-                if keyword_in_text(
-                    keyword,
-                    primary_text,
+                category_seen.add(normalized_keyword)
+
+                if normalized_keyword_match(
+                    normalized_keyword,
+                    normalized_primary,
                 ):
-
                     scores[category] += 2
+                    matched_keywords[category].append(keyword)
 
-                # ------------------------------------------------------
-                # متن کامل
-                # ------------------------------------------------------
-
-                elif content and keyword_in_text(
-                    keyword,
-                    content,
+                elif normalized_keyword_match(
+                    normalized_keyword,
+                    normalized_full,
                 ):
-
                     scores[category] += 1
+                    matched_keywords[category].append(keyword)
 
-        # ==============================================================
-        # source hints
-        # ==============================================================
-
-        source_hints = getattr(
-            news,
-            "source_category_hint",
-            None,
-        ) or []
-
-        normalized_hints = {
-            str(item).strip().lower()
-            for item in source_hints
-            if item
-        }
-
-        # ==============================================================
-        # SPORT
-        #
-        # بسیار مهم:
-        #
-        # source ورزشی به‌تنهایی sport نمی‌سازد.
-        #
-        # SportDetector مسئول تشخیص ورزش است.
-        #
-        # بنابراین اینجا دیگر:
-        #
-        # Football360 + خبر غیرورزشی
-        #
-        # نباید فقط با source hint وارد sport شود.
-        # ==============================================================
-
-        # عمداً هیچ امتیازی به sport از source hint نمی‌دهیم.
-
-        # ==============================================================
-        # source prior برای دسته‌های تخصصی
-        # ==============================================================
-
-        for category in SOURCE_PRIOR_CATEGORIES:
-
-            if category in normalized_hints:
-
-                scores[category] += (
-                    SOURCE_PRIOR_SCORE
-                )
-
-        # ==============================================================
-        # حذف ایران در صورت نداشتن شواهد کافی
-        #
-        # وجود یک اشاره ضعیف به ایران نباید هر خبر را ایرانی کند.
-        # ==============================================================
-
-        if scores.get(
-            "iran",
-            0,
-        ) < MIN_CATEGORY_SCORE:
-
-            scores.pop(
-                "iran",
-                None,
+            scores[category] = min(
+                scores[category],
+                MAX_CATEGORY_SCORE,
             )
 
-        # ==============================================================
-        # انتخاب دسته
-        # ==============================================================
+        # --------------------------------------------------------------
+        # جلوگیری از سیاسی شدن خبر صرفاً با نام کشور یا سیاستمدار
+        # --------------------------------------------------------------
 
-        final_category = "general"
+        political_matches = {
+            normalize_text(item)
+            for item in matched_keywords.get("politics", [])
+        }
+
+        weak_matches = {
+            normalize_text(item)
+            for item in WEAK_POLITICAL_KEYWORDS
+        }
+
+        strong_matches = {
+            normalize_text(item)
+            for item in STRONG_POLITICAL_KEYWORDS
+        }
+
+        has_weak_political_match = bool(
+            political_matches & weak_matches
+        )
+
+        has_strong_political_match = bool(
+            political_matches & strong_matches
+        )
+
+        if (
+            has_weak_political_match
+            and not has_strong_political_match
+        ):
+            scores["politics"] = 0
+
+        # --------------------------------------------------------------
+        # source hints فقط برای حل تساوی استفاده می‌شوند.
+        # هیچ امتیاز مستقلی به دسته اضافه نمی‌کنند.
+        # --------------------------------------------------------------
+
+        source_hints = normalize_source_hints(
+            getattr(news, "source_category_hint", None)
+        )
+
+        valid_categories = set(CATEGORY_KEYWORDS.keys())
+
+        normalized_hints = {
+            hint
+            for hint in source_hints
+            if hint in valid_categories
+        }
+
+        # --------------------------------------------------------------
+        # حذف دسته‌هایی که شواهد کافی ندارند
+        # --------------------------------------------------------------
 
         valid_scores = {
             category: score
@@ -283,100 +397,81 @@ class CategoryDetector:
             if score >= MIN_CATEGORY_SCORE
         }
 
+        # --------------------------------------------------------------
+        # ایران موضوع جغرافیایی است.
+        #
+        # اگر یک دسته موضوعی معتبر وجود داشته باشد،
+        # ایران نباید صرفاً به دلیل نام کشور یا شهر برنده شود.
+        # --------------------------------------------------------------
+
+        subject_evidence = {
+            category: score
+            for category, score in valid_scores.items()
+            if category in SUBJECT_CATEGORIES
+        }
+
+        if subject_evidence:
+            valid_scores.pop("iran", None)
+
+        # --------------------------------------------------------------
+        # انتخاب دسته با امتیاز بیشتر
+        # --------------------------------------------------------------
+
+        final_category = "general"
+
         if valid_scores:
 
-            best_score = max(
-                valid_scores.values()
-            )
+            best_score = max(valid_scores.values())
 
             tied_categories = {
                 category
-                for category, score
-                in valid_scores.items()
+                for category, score in valid_scores.items()
                 if score == best_score
             }
 
-            # ----------------------------------------------------------
-            # حل تساوی بر اساس اولویت ثابت
-            # ----------------------------------------------------------
+            # اگر چند دسته امتیاز برابر داشته باشند،
+            # hint فقط بین همان دسته‌های دارای شواهد انتخاب می‌کند.
+            hinted_ties = tied_categories & normalized_hints
 
-            final_category = next(
-                (
-                    category
-                    for category
-                    in CATEGORY_PRIORITY
-                    if category in tied_categories
-                ),
-                sorted(
-                    tied_categories
-                )[0],
-            )
+            if len(hinted_ties) == 1:
+                final_category = next(iter(hinted_ties))
 
-        # ==============================================================
-        # fallback محدود
-        #
-        # اگر هیچ دسته‌ای امتیاز کافی نگرفت:
-        #
-        # - sport هرگز صرفاً با source hint انتخاب نمی‌شود.
-        # - دسته تخصصی منبع فقط وقتی پذیرفته می‌شود که
-        #   حداقل یک نشانه واقعی در متن داشته باشد.
-        # ==============================================================
-
-        if final_category == "general":
-
-            valid_categories = set(
-                CATEGORY_KEYWORDS.keys()
-            )
-
-            valid_hints = (
-                normalized_hints
-                & valid_categories
-            )
-
-            # ----------------------------------------------------------
-            # sport عمداً حذف می‌شود.
-            #
-            # چون SportDetector باید قبل از این مرحله تصمیم گرفته باشد.
-            # ----------------------------------------------------------
-
-            valid_hints.discard(
-                "sport"
-            )
-
-            if len(valid_hints) == 1:
-
-                hinted_category = next(
-                    iter(valid_hints)
+            else:
+                final_category = next(
+                    (
+                        category
+                        for category in CATEGORY_PRIORITY
+                        if category in tied_categories
+                    ),
+                    sorted(tied_categories)[0],
                 )
 
-                # فقط وقتی hint را قبول می‌کنیم که
-                # خود متن حداقل یک نشانه از آن دسته داشته باشد.
-                if scores.get(
-                    hinted_category,
-                    0,
-                ) > 0:
+        # --------------------------------------------------------------
+        # fallback
+        #
+        # source hint به‌تنهایی هرگز دسته ایجاد نمی‌کند.
+        # --------------------------------------------------------------
 
-                    final_category = (
-                        hinted_category
-                    )
+        if final_category == "general":
+            final_category = "general"
 
-        # ==============================================================
+        # --------------------------------------------------------------
         # ثبت نتیجه
-        # ==============================================================
+        # --------------------------------------------------------------
 
         news.category = final_category
 
         logger.info(
-            "Category: %s | source=%s | "
-            "source_hints=%s | scores=%s",
+            "CATEGORY | category=%s | scores=%s | "
+            "source_hints=%s | matched=%s",
             final_category,
-            getattr(
-                news,
-                "source",
-                "Unknown",
-            ),
-            list(normalized_hints),
             dict(scores),
+            sorted(normalized_hints),
+            {
+                category: words[:8]
+                for category, words in matched_keywords.items()
+                if words
+            },
         )
 
         return news
