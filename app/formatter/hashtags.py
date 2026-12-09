@@ -23,6 +23,7 @@ CATEGORY_TAGS = {
     "health": "#سلامت",
     "weather": "#هواشناسی",
     "sport": "#ورزش",
+    "gaming": "#گیمینگ",
 }
 
 
