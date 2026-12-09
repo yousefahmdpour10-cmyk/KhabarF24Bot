@@ -1,0 +1,42 @@
+
+[
+  {
+    "id": "gaming_fa_gamefa",
+    "name": "Gamefa",
+    "source_type": "rss",
+    "url": "https://gamefa.com/feed/",
+    "country": "IR",
+    "flag": "🇮🇷",
+    "language": "fa",
+    "categories": ["gaming"],
+    "priority": 92,
+    "check_interval": 900,
+    "enabled": true
+  },
+  {
+    "id": "gaming_fa_zoomg",
+    "name": "Zoomg",
+    "source_type": "rss",
+    "url": "https://www.zoomg.ir/feed/",
+    "country": "IR",
+    "flag": "🇮🇷",
+    "language": "fa",
+    "categories": ["gaming"],
+    "priority": 94,
+    "check_interval": 900,
+    "enabled": true
+  },
+  {
+    "id": "gaming_fa_vigiato",
+    "name": "Vigiato",
+    "source_type": "rss",
+    "url": "https://vigiato.net/feed",
+    "country": "IR",
+    "flag": "🇮🇷",
+    "language": "fa",
+    "categories": ["gaming"],
+    "priority": 90,
+    "check_interval": 900,
+    "enabled": true
+  }
+]
