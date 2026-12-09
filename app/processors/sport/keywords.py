@@ -1,1861 +1,1758 @@
 
 """
-Sport Keywords
-Comprehensive multilingual sports detection dictionary for KhabarF24.
+KhabarF24 - Sports Keywords
+تشخیص رشته‌های ورزشی فارسی و انگلیسی
 
-ساختار هر رشته:
-- name: نام فارسی
-- emoji: ایموجی
-- hashtag: هشتگ
-- strong_keywords: نشانه‌های قوی و اختصاصی رشته
-- keywords: اصطلاحات تخصصی، مسابقات و واژگان مرتبط
+ساختار سازگار با SportDetector:
+- name
+- emoji
+- hashtag
+- strong_keywords
+- keywords
 
 نکته:
-این فایل فقط رشته ورزشی را تشخیص می‌دهد.
-اهمیت مسابقه و ارزش خبری باید در ImportanceScorer تعیین شود.
+واژه‌های کوتاه و چندمعنایی عمداً از strong_keywords حذف شده‌اند.
 """
 
-SPORTS = {
+from typing import Dict, List
 
-    # ----------------------------------------------------------
-    # ورزش‌های اصلی و تیمی
-    # ----------------------------------------------------------
 
-    "football": {
-        "name": "فوتبال",
-        "emoji": "⚽",
-        "hashtag": "#فوتبال",
-        "strong_keywords": [
-            "football", "soccer", "fifa", "uefa",
+def _sport(
+    name: str,
+    emoji: str,
+    hashtag: str,
+    strong: List[str],
+    keywords: List[str],
+) -> dict:
+    """ساختار یکسان برای تمام رشته‌های ورزشی."""
+    return {
+        "name": name,
+        "emoji": emoji,
+        "hashtag": hashtag,
+        "strong_keywords": list(dict.fromkeys(strong)),
+        "keywords": list(dict.fromkeys(keywords)),
+    }
+
+
+SPORTS: Dict[str, dict] = {
+
+    # ---------------------------------------------------------
+    # ورزش‌های تیمی
+    # ---------------------------------------------------------
+
+    "football": _sport(
+        "فوتبال", "⚽", "#فوتبال",
+        [
+            "فوتبال", "football", "soccer",
+            "fifa", "uefa", "afc champions league",
             "premier league", "la liga", "serie a",
-            "bundesliga", "ligue 1", "champions league",
-            "europa league", "conference league",
-            "world cup", "afc asian cup",
-            "فوتبال", "جام جهانی فوتبال", "یوفا", "فیفا",
-            "لیگ قهرمانان اروپا", "لیگ اروپا",
-            "لالیگا", "بوندسلیگا", "سری آ",
-            "پریمیرلیگ", "لیگ برتر فوتبال",
-            "لیگ برتر خلیج فارس",
-            "real madrid", "fc barcelona",
-            "manchester united", "man utd",
-            "manchester city", "man city",
-            "liverpool fc", "arsenal fc", "chelsea fc",
-            "tottenham hotspur", "bayern munich",
-            "juventus", "inter milan", "ac milan",
-            "paris saint-germain", "psg",
-            "atletico madrid", "borussia dortmund",
-            "پرسپولیس", "استقلال تهران", "سپاهان",
-            "تراکتور", "ذوب آهن", "گل گهر",
+            "bundesliga", "ligue 1", "world cup",
+            "جام جهانی فوتبال", "لیگ قهرمانان اروپا",
+            "لیگ برتر انگلیس", "لیگ برتر ایران",
+            "جام ملت های آسیا", "جام ملت‌های اروپا",
+            "لیگ اروپا", "یوروپا لیگ",
         ],
-        "keywords": [
-            "footballer", "footballers", "soccer player",
-            "penalty", "penalty shootout", "offside",
-            "winger", "midfielder", "striker", "defender",
-            "goalkeeper", "centre-back", "full-back",
-            "national football team", "call-up",
-            "fa cup", "carabao cup", "copa del rey",
-            "eredivisie", "primeira liga", "ligue 1",
-            "afc champions league", "club world cup",
-            "transfer news", "transfer window",
-            "release clause", "here we go", "done deal",
-            "goal", "goals", "assist", "clean sheet",
-            "lineup", "line-up", "starting xi",
-            "substitute", "red card", "yellow card",
-            "match report", "final score", "fixture",
-            "kick-off", "kickoff", "football association",
-            "فوتبالی", "فوتبالیست", "فوتبالیست‌ها",
-            "پنالتی", "آفساید", "ضربه آزاد",
-            "جام حذفی", "سوپرجام فوتبال",
-            "لیگ ملت‌های اروپا", "لیگ کنفرانس",
-            "هافبک", "مهاجم", "مدافع",
-            "دروازه بان", "دروازه‌بان",
-            "گلزن", "گلزنی", "پاس گل",
-            "فدراسیون فوتبال", "تیم ملی فوتبال",
-            "رئال مادرید", "بارسلونا", "اتلتیکو مادرید",
-            "منچسترسیتی", "منچستریونایتد",
-            "لیورپول", "آرسنال", "چلسی", "تاتنهام",
-            "بایرن مونیخ", "دورتموند", "پاری سن ژرمن",
-            "پاری‌سن‌ژرمن", "یوونتوس", "اینتر میلان",
-            "آث میلان", "میلان",
-            "پرسپولیس", "استقلال", "سپاهان",
-            "تراکتور", "ذوب‌آهن", "ذوب آهن",
-            "گل‌گهر", "گل گهر", "فولاد خوزستان",
-            "نساجی مازندران", "فجر سپاسی",
-            "مس رفسنجان", "ملوان بندرانزلی",
-            "نقل و انتقالات فوتبال",
-            "ترکیب اصلی", "ترکیب تیم", "داور فوتبال",
-            "سرمربی فوتبال", "کارت قرمز", "کارت زرد",
-            "گل به خودی", "ضربات پنالتی",
-            "جام ملت‌های آسیا", "جام ملتهای آسیا",
-            "لیگ برتر انگلیس", "لیگ برتر اسپانیا",
+        [
+            "گل فوتبال", "دروازه بان", "دروازه‌بان",
+            "مدافع", "هافبک", "مهاجم",
+            "پنالتی", "آفساید", "کارت زرد",
+            "کارت قرمز", "ضربه آزاد", "ضربه ایستگاهی",
+            "ترکیب اصلی", "نیمکت ذخیره",
+            "سرمربی فوتبال", "بازیکن فوتبال",
+            "انتقال بازیکن", "بازار نقل و انتقالات",
+            "football match", "football team",
+            "football player", "football manager",
+            "football transfer", "soccer match",
+            "soccer team", "soccer player",
+            "champions league", "europa league",
+            "conference league", "fa cup",
+            "copa del rey", "copa america",
+            "afc asian cup", "persian gulf pro league",
+            "لیگ قهرمانان آسیا", "لیگ کنفرانس اروپا",
+            "جام حذفی فوتبال", "فوتسال نیست",
         ],
-    },
+    ),
 
-    "basketball": {
-        "name": "بسکتبال",
-        "emoji": "🏀",
-        "hashtag": "#بسکتبال",
-        "strong_keywords": [
-            "basketball", "nba", "fiba", "euroleague",
-            "wnba", "بسکتبال", "ان بی ای", "ان‌بی‌ای",
-            "لیگ برتر بسکتبال",
+    "basketball": _sport(
+        "بسکتبال", "🏀", "#بسکتبال",
+        [
+            "بسکتبال", "basketball", "nba",
+            "fiba", "euroleague", "wnba",
+            "جام جهانی بسکتبال",
         ],
-        "keywords": [
-            "basketball player", "slam dunk",
-            "three-pointer", "three pointer",
-            "rebound", "dunk", "free throw",
-            "layup", "alley-oop", "shot clock",
-            "point guard", "shooting guard",
-            "power forward", "center position",
-            "basketball championship",
-            "ncaa basketball", "eurocup basketball",
-            "بسکتبالیست", "لیگ ملی بسکتبال",
-            "پرش سه امتیازی", "پرتاب آزاد",
-            "ریباند", "دانک", "شوت سه امتیازی",
-            "تیم ملی بسکتبال", "فدراسیون بسکتبال",
-            "قهرمانی بسکتبال", "جام جهانی بسکتبال",
+        [
+            "دانک", "ریباند", "پرتاب سه امتیازی",
+            "پرتاب آزاد", "شوت سه امتیازی",
+            "بازیکن بسکتبال", "تیم بسکتبال",
+            "لیگ بسکتبال", "مسابقات بسکتبال",
+            "basketball player", "basketball team",
+            "basketball league", "slam dunk",
+            "three pointer", "three-point shot",
+            "free throw", "basketball championship",
         ],
-    },
+    ),
 
-    "volleyball": {
-        "name": "والیبال",
-        "emoji": "🏐",
-        "hashtag": "#والیبال",
-        "strong_keywords": [
-            "volleyball", "fivb", "volleyball nations league",
-            "vnl volleyball", "volleyball world",
-            "والیبال", "والیبالیست",
+    "volleyball": _sport(
+        "والیبال", "🏐", "#والیبال",
+        [
+            "والیبال", "volleyball", "fivb",
+            "volleyball nations league",
+            "vnl", "cavb", "cev volleyball",
+        ],
+        [
+            "والیبال ساحلی", "والیبال نشسته",
             "لیگ ملت های والیبال", "لیگ ملت‌های والیبال",
-            "لیگ برتر والیبال",
-        ],
-        "keywords": [
-            "beach volleyball", "indoor volleyball",
-            "setter", "spiker", "outside hitter",
-            "opposite hitter", "middle blocker",
-            "libero", "volleyball serve",
-            "volleyball block", "volleyball set",
-            "volleyball championship",
+            "والیبال قهرمانی جهان", "تیم ملی والیبال",
+            "بازیکن والیبال", "لیگ والیبال",
+            "volleyball player", "volleyball team",
+            "beach volleyball", "sitting volleyball",
+            "volleyball championship", "volleyball nations league",
             "volleyball world championship",
-            "cavb", "cev volleyball", "nor­ceca",
-            "والیبال ساحلی", "دفاع روی تور",
-            "دریافت کننده قدرتی", "پاسور والیبال",
-            "سرعتی زن", "قطر پاسور",
-            "تیم ملی والیبال", "فدراسیون والیبال",
-            "قهرمانی جهان والیبال",
-            "جام ملت های والیبال", "والیبال قهرمانی آسیا",
+            "setter", "libero", "spiker",
         ],
-    },
+    ),
 
-    "handball": {
-        "name": "هندبال",
-        "emoji": "🤾",
-        "hashtag": "#هندبال",
-        "strong_keywords": [
-            "handball", "ihf", "ehf handball",
-            "هندبال", "هندبالیست",
-            "لیگ برتر هندبال",
+    "handball": _sport(
+        "هندبال", "🤾", "#هندبال",
+        [
+            "هندبال", "handball", "ihf",
+            "european handball federation",
         ],
-        "keywords": [
-            "beach handball", "indoor handball",
-            "seven-meter throw", "7-meter throw",
-            "handball goalkeeper", "handball world championship",
-            "ehf champions league", "handball euro",
-            "هندبال ساحلی", "پرتاب هفت متر",
-            "هفت متر هندبال", "دروازه بان هندبال",
-            "تیم ملی هندبال", "فدراسیون هندبال",
-            "قهرمانی جهان هندبال", "جام ملت های هندبال",
+        [
+            "هندبال ساحلی", "هندبال قهرمانی جهان",
+            "تیم ملی هندبال", "لیگ هندبال",
+            "بازیکن هندبال", "دروازه بان هندبال",
+            "handball player", "handball team",
+            "beach handball", "handball championship",
         ],
-    },
+    ),
 
-    "futsal": {
-        "name": "فوتسال",
-        "emoji": "🥅",
-        "hashtag": "#فوتسال",
-        "strong_keywords": [
-            "futsal", "fifa futsal",
-            "futsal world cup", "afc futsal",
-            "فوتسال", "فوتسالیست",
-            "جام جهانی فوتسال",
+    "futsal": _sport(
+        "فوتسال", "🥅", "#فوتسال",
+        [
+            "فوتسال", "futsal", "fifa futsal",
+            "afc futsal",
         ],
-        "keywords": [
-            "futsal goalkeeper", "futsal league",
-            "futsal championship", "futsal national team",
-            "futsal asian cup", "futsal champions league",
-            "فوتسال آسیا", "لیگ برتر فوتسال",
-            "تیم ملی فوتسال", "فدراسیون فوتسال",
-            "قهرمانی فوتسال", "دروازه بان فوتسال",
+        [
+            "لیگ برتر فوتسال", "جام جهانی فوتسال",
+            "تیم ملی فوتسال", "بازیکن فوتسال",
+            "دروازه بان فوتسال", "فوتسال زنان",
+            "futsal world cup", "futsal league",
+            "futsal player", "futsal team",
         ],
-    },
+    ),
 
-    "rugby": {
-        "name": "راگبی",
-        "emoji": "🏉",
-        "hashtag": "#راگبی",
-        "strong_keywords": [
-            "rugby", "world rugby", "six nations rugby",
-            "راگبی", "جام جهانی راگبی",
-        ],
-        "keywords": [
+    "rugby": _sport(
+        "راگبی", "🏉", "#راگبی",
+        [
+            "راگبی", "rugby", "world rugby",
             "rugby union", "rugby league",
-            "rugby sevens", "six nations",
-            "super rugby", "scrum", "lineout",
-            "rugby try", "conversion kick",
-            "rugby championship",
-            "راگبی هفت نفره", "راگبی پانزده نفره",
-            "تیم ملی راگبی", "فدراسیون راگبی",
         ],
-    },
+        [
+            "راگبی هفت نفره", "راگبی ۷ نفره",
+            "تیم ملی راگبی", "لیگ راگبی",
+            "rugby sevens", "rugby championship",
+            "rugby player", "rugby team",
+        ],
+    ),
 
-    "american_football": {
-        "name": "فوتبال آمریکایی",
-        "emoji": "🏈",
-        "hashtag": "#فوتبال_آمریکایی",
-        "strong_keywords": [
-            "nfl", "super bowl", "american football",
-            "college football", "فوتبال آمریکایی",
-            "سوپربول",
+    "american_football": _sport(
+        "فوتبال آمریکایی", "🏈", "#فوتبال_آمریکایی",
+        [
+            "فوتبال آمریکایی", "american football",
+            "nfl", "super bowl",
         ],
-        "keywords": [
-            "quarterback", "touchdown", "field goal",
-            "linebacker", "wide receiver",
-            "running back", "offensive line",
-            "defensive line", "nfl draft",
-            "american football championship",
-            "فوتبال کالج", "لیگ ملی فوتبال آمریکا",
+        [
+            "تیم فوتبال آمریکایی", "بازیکن فوتبال آمریکایی",
+            "لیگ nfl", "فینال سوپربول",
+            "quarterback", "touchdown",
+            "american football player",
+            "american football team",
         ],
-    },
+    ),
 
-    "baseball": {
-        "name": "بیسبال",
-        "emoji": "⚾",
-        "hashtag": "#بیسبال",
-        "strong_keywords": [
-            "baseball", "mlb", "world baseball classic",
-            "بیسبال",
+    "baseball": _sport(
+        "بیسبال", "⚾", "#بیسبال",
+        [
+            "بیسبال", "baseball", "mlb",
+            "world baseball classic",
         ],
-        "keywords": [
-            "pitcher", "pitching", "catcher",
-            "slugger", "home run", "homer",
-            "inning", "innings", "batting",
-            "batter", "strikeout", "bullpen",
-            "shortstop", "outfielder",
-            "baseball world series", "minor league baseball",
-            "تیم ملی بیسبال", "فدراسیون بیسبال",
+        [
+            "بازیکن بیسبال", "تیم بیسبال",
+            "لیگ بیسبال", "مسابقات بیسبال",
+            "baseball player", "baseball team",
+            "baseball league", "home run",
+            "pitcher", "batter",
         ],
-    },
+    ),
 
-    "softball": {
-        "name": "سافتبال",
-        "emoji": "🥎",
-        "hashtag": "#سافتبال",
-        "strong_keywords": [
-            "softball", "wbsc softball", "سافتبال",
+    "softball": _sport(
+        "سافتبال", "🥎", "#سافتبال",
+        [
+            "سافتبال", "softball",
+            "world baseball softball confederation",
         ],
-        "keywords": [
-            "fastpitch softball", "slowpitch softball",
-            "softball world cup", "softball pitcher",
-            "سافت بال", "جام جهانی سافتبال",
-            "تیم ملی سافتبال",
+        [
+            "تیم سافتبال", "بازیکن سافتبال",
+            "لیگ سافتبال", "softball team",
+            "softball player", "softball championship",
         ],
-    },
+    ),
 
-    "hockey": {
-        "name": "هاکی",
-        "emoji": "🏑",
-        "hashtag": "#هاکی",
-        "strong_keywords": [
-            "field hockey", "fih hockey",
-            "international hockey federation",
-            "هاکی", "هاکی روی چمن",
+    "hockey": _sport(
+        "هاکی", "🏑", "#هاکی",
+        [
+            "هاکی", "field hockey",
+            "hockey world cup", "fih hockey",
         ],
-        "keywords": [
-            "field hockey world cup",
-            "hockey champions trophy",
-            "hockey pro league",
-            "hockey goalkeeper",
-            "hockey penalty corner",
-            "هاکی سالنی", "هاکی روی چمن",
-            "تیم ملی هاکی", "فدراسیون هاکی",
+        [
+            "هاکی روی چمن", "هاکی سالنی",
+            "تیم ملی هاکی", "لیگ هاکی",
+            "بازیکن هاکی", "field hockey team",
+            "field hockey player", "indoor hockey",
         ],
-    },
+    ),
 
-    "ice_hockey": {
-        "name": "هاکی روی یخ",
-        "emoji": "🏒",
-        "hashtag": "#هاکی_روی_یخ",
-        "strong_keywords": [
-            "ice hockey", "nhl", "iihf",
-            "ice hockey world championship",
-            "هاکی روی یخ",
+    "ice_hockey": _sport(
+        "هاکی روی یخ", "🏒", "#هاکی_روی_یخ",
+        [
+            "هاکی روی یخ", "ice hockey",
+            "nhl", "iihf",
         ],
-        "keywords": [
-            "stanley cup", "puck", "ice rink",
-            "power play", "faceoff", "goaltender",
-            "ice hockey league", "hockey playoffs",
-            "لیگ ملی هاکی", "جام استنلی",
-            "تیم ملی هاکی روی یخ",
+        [
+            "تیم هاکی روی یخ", "بازیکن هاکی روی یخ",
+            "لیگ هاکی روی یخ", "قهرمانی هاکی روی یخ",
+            "ice hockey team", "ice hockey player",
+            "ice hockey league", "stanley cup",
         ],
-    },
+    ),
 
-    # ----------------------------------------------------------
-    # ورزش‌های راکتی و انفرادی
-    # ----------------------------------------------------------
-
-    "tennis": {
-        "name": "تنیس",
-        "emoji": "🎾",
-        "hashtag": "#تنیس",
-        "strong_keywords": [
-            "tennis", "atp tour", "wta tour",
-            "grand slam tennis", "wimbledon",
-            "roland garros", "us open tennis",
-            "australian open tennis",
-            "تنیس", "تنیسور",
+    "water_polo": _sport(
+        "واترپلو", "🤽", "#واترپلو",
+        [
+            "واترپلو", "water polo",
         ],
-        "keywords": [
-            "atp", "wta", "davis cup", "billie jean king cup",
-            "tennis masters", "tennis world ranking",
-            "break point", "match point",
-            "tennis final", "tennis tournament",
-            "tennis court", "tennis player",
-            "گرند اسلم", "گرنداسلم",
-            "جام دیویس", "جام بیلی جین کینگ",
-            "رولان گاروس", "ویمبلدون",
-            "اوپن استرالیا", "اوپن آمریکا",
-            "تنیس آزاد", "رنکینگ تنیس",
-            "تنیسور ایرانی", "فدراسیون تنیس",
-        ],
-    },
-
-    "table_tennis": {
-        "name": "تنیس روی میز",
-        "emoji": "🏓",
-        "hashtag": "#تنیس_روی_میز",
-        "strong_keywords": [
-            "table tennis", "ping pong",
-            "ittf", "world table tennis",
-            "تنیس روی میز", "پینگ پنگ", "پینگ‌پنگ",
-        ],
-        "keywords": [
-            "table tennis world championships",
-            "table tennis world cup",
-            "table tennis player", "table tennis racket",
-            "table tennis doubles",
-            "پینگ پنگ باز", "پینگ‌پنگ‌باز",
-            "تیم ملی تنیس روی میز",
-            "فدراسیون تنیس روی میز",
-            "قهرمانی تنیس روی میز",
-        ],
-    },
-
-    "badminton": {
-        "name": "بدمینتون",
-        "emoji": "🏸",
-        "hashtag": "#بدمینتون",
-        "strong_keywords": [
-            "badminton", "bwf", "badminton world federation",
-            "بدمینتون", "بدمینتون باز", "بدمینتون‌باز",
-        ],
-        "keywords": [
-            "shuttlecock", "badminton racket",
-            "badminton world tour", "thomas cup",
-            "uber cup", "sudirman cup",
-            "badminton singles", "badminton doubles",
-            "فدراسیون بدمینتون", "تیم ملی بدمینتون",
-            "جام توماس", "جام اوبر",
-        ],
-    },
-
-    "squash": {
-        "name": "اسکواش",
-        "emoji": "🎾",
-        "hashtag": "#اسکواش",
-        "strong_keywords": [
-            "squash", "world squash",
-            "psa squash", "اسکواش",
-        ],
-        "keywords": [
-            "professional squash association",
-            "squash world championship",
-            "squash player", "squash court",
-            "psa world tour", "squash ranking",
-            "فدراسیون اسکواش", "تیم ملی اسکواش",
-        ],
-    },
-
-    "padel": {
-        "name": "پدل",
-        "emoji": "🎾",
-        "hashtag": "#پدل",
-        "strong_keywords": [
-            "padel", "premier padel", "fip padel",
-            "پدل", "ورزش پدل",
-        ],
-        "keywords": [
-            "padel tennis", "padel world championship",
-            "padel tour", "international padel federation",
-            "بازیکن پدل", "مسابقات پدل",
-        ],
-    },
-
-    "badminton": {
-        "name": "بدمینتون",
-        "emoji": "🏸",
-        "hashtag": "#بدمینتون",
-        "strong_keywords": [
-            "badminton", "bwf", "بدمینتون",
-        ],
-        "keywords": [
-            "shuttlecock", "thomas cup", "uber cup",
-            "sudirman cup", "بدمینتون باز",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # ورزش‌های رزمی و مبارزه‌ای
-    # ----------------------------------------------------------
-
-    "wrestling": {
-        "name": "کشتی",
-        "emoji": "🤼",
-        "hashtag": "#کشتی",
-        "strong_keywords": [
-            "wrestling", "uww", "united world wrestling",
-            "freestyle wrestling", "greco-roman wrestling",
-            "کشتی آزاد", "کشتی فرنگی",
-            "کشتی گیر", "کشتی‌گیر",
-            "فدراسیون کشتی", "تیم ملی کشتی",
-        ],
-        "keywords": [
-            "world wrestling championships",
-            "wrestling world cup", "wrestling olympics",
-            "freestyle wrestler", "greco roman",
-            "کشتی پهلوانی", "کشتی ساحلی",
-            "کشتی با چوخه", "کشتی‌گیران",
-            "قهرمانی کشتی جهان", "جام جهانی کشتی",
-            "اتحادیه جهانی کشتی",
-        ],
-    },
-
-    "boxing": {
-        "name": "بوکس",
-        "emoji": "🥊",
-        "hashtag": "#بوکس",
-        "strong_keywords": [
-            "boxing", "world boxing", "iba boxing",
-            "boxer", "بوکس", "بوکسور",
-        ],
-        "keywords": [
-            "knockout", "knock out", "tko",
-            "heavyweight boxing", "lightweight boxing",
-            "championship bout", "boxing champion",
-            "boxing world championships",
-            "boxing olympics", "boxing federation",
-            "بوکس حرفه ای", "بوکس حرفه‌ای",
-            "بوکس آماتور", "مشت زن", "مشت‌زن",
-            "مسابقه بوکس", "قهرمانی بوکس",
-            "تیم ملی بوکس", "فدراسیون بوکس",
-        ],
-    },
-
-    "mma": {
-        "name": "هنرهای رزمی ترکیبی",
-        "emoji": "🥋",
-        "hashtag": "#MMA",
-        "strong_keywords": [
-            "mma", "ufc", "bellator",
-            "mixed martial arts",
-            "professional fighters league",
-            "یو اف سی", "یو‌اف‌سی",
-            "هنرهای رزمی ترکیبی",
-        ],
-        "keywords": [
-            "octagon", "submission", "ground and pound",
-            "cage fighting", "ufc championship",
-            "ufc fight night", "mma fighter",
-            "mma championship", "mma bout",
-            "وزن سبک ufc", "مبارزه ترکیبی",
-            "فایتر", "مسابقات یو اف سی",
-        ],
-    },
-
-    "taekwondo": {
-        "name": "تکواندو",
-        "emoji": "🥋",
-        "hashtag": "#تکواندو",
-        "strong_keywords": [
-            "taekwondo", "world taekwondo",
-            "wt taekwondo", "تکواندو", "تکواندوکار",
-        ],
-        "keywords": [
-            "taekwondo world championships",
-            "taekwondo grand prix",
-            "taekwondo olympics", "taekwondo fighter",
-            "kyorugi", "poomsae",
-            "تکواندوکاران", "پومسه", "کیوروگی",
-            "مبارزه تکواندو", "قهرمانی تکواندو جهان",
-            "فدراسیون تکواندو", "تیم ملی تکواندو",
-        ],
-    },
-
-    "karate": {
-        "name": "کاراته",
-        "emoji": "🥋",
-        "hashtag": "#کاراته",
-        "strong_keywords": [
-            "karate", "world karate federation",
-            "wkf", "کاراته", "کاراته‌کا",
-        ],
-        "keywords": [
-            "karateka", "kumite", "kata",
-            "karate world championships",
-            "karate one", "karate premier league",
-            "کومیته", "کاتا", "کاراته کا",
-            "قهرمانی کاراته جهان",
-            "فدراسیون کاراته", "تیم ملی کاراته",
-        ],
-    },
-
-    "judo": {
-        "name": "جودو",
-        "emoji": "🥋",
-        "hashtag": "#جودو",
-        "strong_keywords": [
-            "judo", "ijf", "international judo federation",
-            "جودو", "جودوکار",
-        ],
-        "keywords": [
-            "ippon", "judoka", "waza-ari",
-            "judo grand slam", "judo grand prix",
-            "judo world championships",
-            "جودوکاران", "ایپون", "وازاری",
-            "قهرمانی جودو جهان",
-            "فدراسیون جودو", "تیم ملی جودو",
-        ],
-    },
-
-    "fencing": {
-        "name": "شمشیربازی",
-        "emoji": "🤺",
-        "hashtag": "#شمشیربازی",
-        "strong_keywords": [
-            "fencing", "fie fencing",
-            "international fencing federation",
-            "شمشیربازی", "شمشیرباز",
-        ],
-        "keywords": [
-            "épée", "epee", "foil fencing",
-            "sabre fencing", "saber fencing",
-            "fencing world championships",
-            "fencing grand prix",
-            "fencing world cup",
-            "شمشیر اپه", "شمشیر فلوره",
-            "شمشیر سابر", "اسلحه سابر",
-            "اسلحه اپه", "اسلحه فلوره",
-            "فدراسیون شمشیربازی",
-            "تیم ملی شمشیربازی",
-        ],
-    },
-
-    "kickboxing": {
-        "name": "کیک‌بوکسینگ",
-        "emoji": "🥊",
-        "hashtag": "#کیک_بوکسینگ",
-        "strong_keywords": [
-            "kickboxing", "wako kickboxing",
-            "کیک بوکسینگ", "کیک‌بوکسینگ",
-        ],
-        "keywords": [
-            "kickboxing world championships",
-            "kickboxing fighter", "kickboxing bout",
-            "wako", "کیک بوکسور", "کیک‌بوکسور",
-            "فدراسیون کیک بوکسینگ",
-        ],
-    },
-
-    "muay_thai": {
-        "name": "موی‌تای",
-        "emoji": "🥊",
-        "hashtag": "#موی_تای",
-        "strong_keywords": [
-            "muay thai", "ifma", "موی تای", "موی‌تای",
-        ],
-        "keywords": [
-            "thai boxing", "muaythai world championships",
-            "muay thai fighter", "موی تای کار",
-            "ورزش موی تای", "قهرمانی موی تای",
-        ],
-    },
-
-    "wushu": {
-        "name": "ووشو",
-        "emoji": "🥋",
-        "hashtag": "#ووشو",
-        "strong_keywords": [
-            "wushu", "iwuf", "international wushu federation",
-            "ووشو", "ووشوکار",
-        ],
-        "keywords": [
-            "sanda", "taolu", "wushu world championships",
-            "wushu kung fu", "ساندا", "تالو",
-            "تیم ملی ووشو", "فدراسیون ووشو",
-        ],
-    },
-
-    "ju_jitsu": {
-        "name": "جوجیتسو",
-        "emoji": "🥋",
-        "hashtag": "#جوجیتسو",
-        "strong_keywords": [
-            "ju-jitsu", "jiu-jitsu", "jujitsu",
-            "jjif", "جوجیتسو", "جیو جیتسو",
-        ],
-        "keywords": [
-            "brazilian jiu-jitsu", "bjj",
-            "ju-jitsu world championship",
-            "jiu jitsu fighter", "جوجیتسو برزیلی",
-            "جیو جیتسو برزیلی", "فدراسیون جوجیتسو",
-        ],
-    },
-
-    "sambo": {
-        "name": "سامبو",
-        "emoji": "🥋",
-        "hashtag": "#سامبو",
-        "strong_keywords": [
-            "sambo", "fias", "سامبو",
-        ],
-        "keywords": [
-            "combat sambo", "sport sambo",
-            "sambo world championships",
-            "سامبو رزمی", "سامبو ورزشی",
-            "فدراسیون سامبو",
-        ],
-    },
-
-    "sumo": {
-        "name": "سومو",
-        "emoji": "🤼",
-        "hashtag": "#سومو",
-        "strong_keywords": [
-            "sumo", "sumo wrestling", "سومو",
-        ],
-        "keywords": [
-            "grand sumo tournament", "rikishi",
-            "yokozuna", "ozeki", "سوموکار",
-            "مسابقات سومو",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # قدرتی و آمادگی جسمانی
-    # ----------------------------------------------------------
-
-    "weightlifting": {
-        "name": "وزنه‌برداری",
-        "emoji": "🏋️",
-        "hashtag": "#وزنه_برداری",
-        "strong_keywords": [
-            "weightlifting", "weightlifter",
-            "international weightlifting federation",
-            "iwf weightlifting",
-            "وزنه‌برداری", "وزنه برداری",
-            "وزنه‌بردار", "وزنه بردار",
-        ],
-        "keywords": [
-            "snatch", "clean and jerk",
-            "weightlifting world championships",
-            "weightlifting world cup",
-            "weightlifting olympics",
-            "weightlifting record",
-            "وزنه بردار فوق سنگین",
-            "یک ضرب", "دو ضرب",
-            "رکورد وزنه برداری",
-            "قهرمانی وزنه برداری جهان",
-            "فدراسیون وزنه برداری",
-            "تیم ملی وزنه برداری",
-        ],
-    },
-
-    "powerlifting": {
-        "name": "پاورلیفتینگ",
-        "emoji": "🏋️",
-        "hashtag": "#پاورلیفتینگ",
-        "strong_keywords": [
-            "powerlifting", "ipf powerlifting",
-            "پاورلیفتینگ", "پاور لیفتینگ",
-        ],
-        "keywords": [
-            "squat", "bench press", "deadlift",
-            "powerlifting world championships",
-            "powerlifter", "raw powerlifting",
-            "پاورلیفتر", "اسکوات", "ددلیفت",
-            "پرس سینه", "قهرمانی پاورلیفتینگ",
-        ],
-    },
-
-    "bodybuilding": {
-        "name": "بدنسازی",
-        "emoji": "💪",
-        "hashtag": "#بدنسازی",
-        "strong_keywords": [
-            "bodybuilding", "ifbb",
-            "mr olympia", "مستر المپیا",
-            "بدنسازی", "پرورش اندام",
-        ],
-        "keywords": [
-            "bodybuilder", "classic physique",
-            "men's physique", "bikini fitness",
-            "arnold classic", "bodybuilding championship",
-            "فیزیک کلاسیک", "فیزیک مردان",
-            "پرورش اندام", "بدنساز",
-            "قهرمانی پرورش اندام",
-        ],
-    },
-
-    "armwrestling": {
-        "name": "مچ‌اندازی",
-        "emoji": "💪",
-        "hashtag": "#مچ_اندازی",
-        "strong_keywords": [
-            "armwrestling", "arm wrestling",
-            "world armwrestling federation",
-            "مچ اندازی", "مچ‌اندازی",
-        ],
-        "keywords": [
-            "armwrestler", "arm wrestling championship",
-            "waf armwrestling", "مچ انداز",
-            "مچ‌انداز", "قهرمانی مچ اندازی",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # دوومیدانی و ورزش‌های استقامتی
-    # ----------------------------------------------------------
-
-    "athletics": {
-        "name": "دوومیدانی",
-        "emoji": "🏃",
-        "hashtag": "#دوومیدانی",
-        "strong_keywords": [
-            "athletics", "track and field",
-            "world athletics", "دوومیدانی",
-            "دو و میدانی", "دوومیدانی کار",
-        ],
-        "keywords": [
-            "sprint", "sprinter", "hurdles",
-            "long jump", "high jump", "triple jump",
-            "pole vault", "shot put", "discus throw",
-            "hammer throw", "javelin throw",
-            "decathlon", "heptathlon",
-            "race walking", "world athletics championships",
-            "diamond league athletics",
-            "دو سرعت", "دو نیمه استقامت",
-            "دو استقامت", "پرش طول", "پرش ارتفاع",
-            "پرش سه گام", "پرش با نیزه",
-            "پرتاب وزنه", "پرتاب دیسک",
-            "پرتاب چکش", "پرتاب نیزه",
-            "دهگانه", "هفتگانه",
-            "پیاده روی سرعت", "پیاده‌روی سرعت",
-            "رکورد دوومیدانی", "قهرمانی دوومیدانی جهان",
-            "فدراسیون دوومیدانی",
-        ],
-    },
-
-    "marathon": {
-        "name": "ماراتن",
-        "emoji": "🏃",
-        "hashtag": "#ماراتن",
-        "strong_keywords": [
-            "marathon", "world marathon majors",
-            "ماراتن", "دوی ماراتن",
-        ],
-        "keywords": [
-            "half marathon", "ultramarathon",
-            "ultra marathon", "road running",
-            "marathon runner", "boston marathon",
-            "london marathon", "berlin marathon",
-            "tokyo marathon", "new york city marathon",
-            "دو نیمه ماراتن", "اولتراماراتن",
-            "دوی جاده", "ماراتن شهری",
-        ],
-    },
-
-    "triathlon": {
-        "name": "سه‌گانه",
-        "emoji": "🏊",
-        "hashtag": "#سه_گانه",
-        "strong_keywords": [
-            "triathlon", "world triathlon",
-            "itu triathlon", "سه گانه", "سه‌گانه",
-            "ورزش سه گانه",
-        ],
-        "keywords": [
-            "ironman triathlon", "triathlon world championship",
-            "triathlon series", "duathlon",
-            "aquathlon", "triathlete",
-            "شنا دوچرخه دو", "مسابقات سه گانه",
-            "فدراسیون سه گانه", "سه‌گانه المپیک",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # ورزش‌های آبی
-    # ----------------------------------------------------------
-
-    "swimming": {
-        "name": "شنا",
-        "emoji": "🏊",
-        "hashtag": "#شنا",
-        "strong_keywords": [
-            "swimming", "world aquatics",
-            "world swimming championships",
-            "شنا", "شناگر", "فدراسیون شنا",
-        ],
-        "keywords": [
-            "freestyle swimming", "butterfly stroke",
-            "backstroke", "breaststroke",
-            "individual medley", "swimming relay",
-            "open water swimming",
-            "swimming world cup", "swimmer",
-            "شنای آزاد", "شنای پروانه",
-            "شنای کرال پشت", "شنای قورباغه",
-            "شنای مختلط", "شنای امدادی",
-            "شنای آب های آزاد", "شنای آب‌های آزاد",
-            "قهرمانی شنا جهان", "تیم ملی شنا",
-        ],
-    },
-
-    "diving": {
-        "name": "شیرجه",
-        "emoji": "🤿",
-        "hashtag": "#شیرجه",
-        "strong_keywords": [
-            "diving", "world aquatics diving",
-            "شیرجه", "شیرجه رو", "شیرجه‌رو",
-        ],
-        "keywords": [
-            "springboard diving", "platform diving",
-            "synchronized diving", "high diving",
-            "diving world cup", "diving championships",
-            "شیرجه تخته", "شیرجه سکوی بلند",
-            "شیرجه هماهنگ", "قهرمانی شیرجه جهان",
-        ],
-    },
-
-    "water_polo": {
-        "name": "واترپلو",
-        "emoji": "🤽",
-        "hashtag": "#واترپلو",
-        "strong_keywords": [
-            "water polo", "world aquatics water polo",
-            "واترپلو",
-        ],
-        "keywords": [
-            "water polo world cup",
+        [
+            "تیم واترپلو", "بازیکن واترپلو",
+            "لیگ واترپلو", "قهرمانی واترپلو",
+            "water polo team", "water polo player",
             "water polo championship",
-            "water polo goalkeeper",
-            "water polo league",
-            "واترپلوی زنان", "واترپلوی مردان",
-            "تیم ملی واترپلو", "فدراسیون واترپلو",
         ],
-    },
+    ),
 
-    "artistic_swimming": {
-        "name": "شنای هنری",
-        "emoji": "🏊",
-        "hashtag": "#شنای_هنری",
-        "strong_keywords": [
-            "artistic swimming", "synchronized swimming",
-            "شنای هنری", "شنای موزون",
+    "netball": _sport(
+        "نتبال", "🏐", "#نتبال",
+        [
+            "نتبال", "netball",
+            "world netball",
         ],
-        "keywords": [
-            "artistic swimming world championships",
-            "synchronized swimmer",
-            "شنای هماهنگ", "شنای موزون قهرمانی",
+        [
+            "تیم نتبال", "بازیکن نتبال",
+            "لیگ نتبال", "netball team",
+            "netball player", "netball championship",
         ],
-    },
+    ),
 
-    "rowing": {
-        "name": "قایقرانی روئینگ",
-        "emoji": "🚣",
-        "hashtag": "#روئینگ",
-        "strong_keywords": [
-            "rowing", "world rowing",
-            "fisa rowing", "روئینگ",
-            "قایقرانی روئینگ",
+    "korfball": _sport(
+        "کورفبال", "🏀", "#کورفبال",
+        [
+            "کورفبال", "korfball",
         ],
-        "keywords": [
-            "rowing world championships",
-            "rowing world cup", "rowing regatta",
-            "single sculls", "double sculls",
-            "quadruple sculls", "coxless pair",
-            "rowing olympics", "rower",
-            "قایقرانی پارویی", "قایق تک نفره",
-            "قایق دو نفره", "قایق چهار نفره",
-            "تیم ملی روئینگ", "فدراسیون قایقرانی",
+        [
+            "تیم کورفبال", "لیگ کورفبال",
+            "korfball team", "korfball championship",
         ],
-    },
+    ),
 
-    "canoeing": {
-        "name": "کانو و کایاک",
-        "emoji": "🛶",
-        "hashtag": "#کانو_کایاک",
-        "strong_keywords": [
-            "canoeing", "canoe sprint",
-            "canoe slalom", "international canoe federation",
-            "icf canoe", "کانو", "کایاک",
+    "lacrosse": _sport(
+        "لاکراس", "🥍", "#لاکراس",
+        [
+            "لاکراس", "lacrosse",
         ],
-        "keywords": [
-            "canoe kayak", "kayaking",
-            "canoe world championships",
-            "canoe sprint world cup",
-            "canoe slalom world cup",
-            "canoe polo", "whitewater canoeing",
-            "قایقرانی آب های آرام", "قایقرانی آب‌های آرام",
-            "اسلالوم", "کانو اسلالوم",
-            "تیم ملی کانو", "تیم ملی کایاک",
+        [
+            "تیم لاکراس", "بازیکن لاکراس",
+            "لیگ لاکراس", "lacrosse team",
+            "lacrosse player", "lacrosse championship",
         ],
-    },
+    ),
 
-    "sailing": {
-        "name": "قایقرانی بادبانی",
-        "emoji": "⛵",
-        "hashtag": "#قایقرانی_بادبانی",
-        "strong_keywords": [
-            "sailing", "world sailing",
-            "sailing world championships",
-            "قایقرانی بادبانی",
+    "floorball": _sport(
+        "فلوربال", "🏑", "#فلوربال",
+        [
+            "فلوربال", "floorball",
         ],
-        "keywords": [
-            "sailboat racing", "yacht racing",
-            "olympic sailing", "sailing regatta",
-            "windsurfing", "kiteboarding",
-            "قایق بادبانی", "بادبانی المپیک",
-            "مسابقات قایقرانی بادبانی",
+        [
+            "تیم فلوربال", "لیگ فلوربال",
+            "floorball team", "floorball championship",
         ],
-    },
+    ),
 
-    "surfing": {
-        "name": "موج‌سواری",
-        "emoji": "🏄",
-        "hashtag": "#موج_سواری",
-        "strong_keywords": [
-            "surfing", "world surfing league",
-            "international surfing association",
-            "موج سواری", "موج‌سواری",
+    "kabaddi": _sport(
+        "کبدی", "🤼", "#کبدی",
+        [
+            "کبدی", "kabaddi",
+            "pro kabaddi league",
         ],
-        "keywords": [
-            "surf league", "surf world tour",
-            "big wave surfing", "surfer",
-            "surfboard", "surfing championship",
-            "موج سوار", "موج‌سوار",
-            "قهرمانی موج سواری",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # دوچرخه‌سواری و موتوراسپرت
-    # ----------------------------------------------------------
-
-    "cycling": {
-        "name": "دوچرخه‌سواری",
-        "emoji": "🚴",
-        "hashtag": "#دوچرخه_سواری",
-        "strong_keywords": [
-            "cycling", "uci", "union cycliste internationale",
-            "tour de france", "giro d'italia",
-            "vuelta a espana", "دوچرخه سواری",
-            "دوچرخه‌سواری", "دوچرخه سوار",
-        ],
-        "keywords": [
-            "road cycling", "track cycling",
-            "mountain bike", "mountain biking",
-            "bmx racing", "bmx freestyle",
-            "cyclocross", "gravel cycling",
-            "peloton", "cycling world championships",
-            "uci world tour", "paris-roubaix",
-            "tour of flanders", "liège-bastogne-liège",
-            "دوچرخه سواری جاده", "دوچرخه‌سواری جاده",
-            "دوچرخه سواری پیست", "دوچرخه‌سواری پیست",
-            "دوچرخه کوهستان", "بی ام ایکس",
-            "مسابقات دوچرخه سواری", "فدراسیون دوچرخه سواری",
-            "تور دو فرانس", "جیرو دیتالیا",
-            "ووئلتا اسپانیا", "رکابزن",
-        ],
-    },
-
-    "formula1": {
-        "name": "فرمول یک",
-        "emoji": "🏎️",
-        "hashtag": "#فرمول_یک",
-        "strong_keywords": [
-            "formula 1", "formula one",
-            "fia formula one", "formula one world championship",
-            "فرمول یک", "مسابقات فرمول یک",
-        ],
-        "keywords": [
-            "f1 grand prix", "f1 championship",
-            "formula 1 grand prix", "formula 1 driver",
-            "formula 1 team", "formula 1 qualifying",
-            "pole position", "pit stop", "pit lane",
-            "drs", "sprint race", "constructors championship",
-            "formula one racing", "fia",
-            "راننده فرمول یک", "تیم فرمول یک",
-            "گرندپری فرمول یک", "جایزه بزرگ فرمول یک",
-            "پیست فرمول یک", "تعیین خط فرمول یک",
-            "پیت استاپ", "قهرمانی رانندگان",
-            "قهرمانی سازندگان", "فراری فرمول یک",
-            "ردبول ریسینگ", "مرسدس فرمول یک",
-            "مک لارن فرمول یک", "مکلارن فرمول یک",
-        ],
-    },
-
-    "motogp": {
-        "name": "موتوجی‌پی",
-        "emoji": "🏍️",
-        "hashtag": "#MotoGP",
-        "strong_keywords": [
-            "motogp", "moto gp",
-            "motorcycle grand prix",
-            "motogp world championship",
-            "موتوجی پی", "موتو جی پی",
-        ],
-        "keywords": [
-            "moto2", "moto3", "motorcycle racing",
-            "grand prix motorcycle racing",
-            "motogp rider", "motogp team",
-            "motogp sprint", "motogp qualifying",
-            "rider standings", "motorcycle road racing",
-            "مسابقات موتوجی پی", "راننده موتوجی پی",
-            "قهرمانی موتوجی پی", "موتورسواری سرعت",
-        ],
-    },
-
-    "motorsport": {
-        "name": "اتومبیل‌رانی",
-        "emoji": "🏁",
-        "hashtag": "#اتومبیلرانی",
-        "strong_keywords": [
-            "motorsport", "motor sport",
-            "fia world endurance championship",
-            "world rally championship", "wrc",
-            "nascar", "indycar", "wec racing",
-            "اتومبیل رانی", "اتومبیل‌رانی",
-            "مسابقات اتومبیلرانی",
-        ],
-        "keywords": [
-            "rally racing", "rally championship",
-            "endurance racing", "le mans",
-            "24 hours of le mans", "indycar series",
-            "nascar cup series", "formula e",
-            "electric racing", "drag racing",
-            "drifting championship", "karting",
-            "rally driver", "racing driver",
-            "راننده مسابقه", "رالی", "رالی داکار",
-            "مسابقات رالی", "مسابقات نسکار",
-            "مسابقات ایندی کار", "فرمول ای",
-            "مسابقات استقامت", "کارتینگ",
-            "دریفت", "دریفتینگ",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # ورزش‌های زمستانی
-    # ----------------------------------------------------------
-
-    "skiing": {
-        "name": "اسکی",
-        "emoji": "⛷️",
-        "hashtag": "#اسکی",
-        "strong_keywords": [
-            "skiing", "fis skiing",
-            "international ski federation",
-            "alpine skiing", "cross-country skiing",
-            "اسکی", "اسکی باز", "اسکی‌باز",
-        ],
-        "keywords": [
-            "ski world cup", "ski world championships",
-            "downhill skiing", "slalom skiing",
-            "giant slalom", "super-g",
-            "ski jumping", "freestyle skiing",
-            "ski cross", "nordic skiing",
-            "اسکی آلپاین", "اسکی صحرانوردی",
-            "اسکی پرش", "اسکی آزاد",
-            "اسکی مارپیچ", "اسکی سرعت",
-            "قهرمانی اسکی جهان", "جام جهانی اسکی",
-        ],
-    },
-
-    "snowboarding": {
-        "name": "اسنوبرد",
-        "emoji": "🏂",
-        "hashtag": "#اسنوبرد",
-        "strong_keywords": [
-            "snowboarding", "snowboard",
-            "اسنوبرد", "اسنوبورد",
-        ],
-        "keywords": [
-            "snowboard cross", "halfpipe snowboarding",
-            "slopestyle snowboarding",
-            "big air snowboarding",
-            "snowboard world cup",
-            "اسنوبرد کراس", "اسنوبرد نیم پایپ",
-        ],
-    },
-
-    "biathlon": {
-        "name": "بیاتلون",
-        "emoji": "🎿",
-        "hashtag": "#بیاتلون",
-        "strong_keywords": [
-            "biathlon", "ibu biathlon",
-            "international biathlon union",
-            "بیاتلون", "اسکی بیاتلون",
-        ],
-        "keywords": [
-            "biathlon world cup", "biathlon world championships",
-            "biathlete", "ski and shooting",
-            "بیاتلون زمستانی", "قهرمانی بیاتلون جهان",
-        ],
-    },
-
-    "ice_skating": {
-        "name": "اسکیت روی یخ",
-        "emoji": "⛸️",
-        "hashtag": "#اسکیت_روی_یخ",
-        "strong_keywords": [
-            "figure skating", "speed skating",
-            "short track speed skating",
-            "international skating union",
-            "اسکیت روی یخ", "اسکیت سرعت",
-            "اسکیت نمایشی",
-        ],
-        "keywords": [
-            "ice dance", "figure skater",
-            "short track", "long track speed skating",
-            "speed skating world cup",
-            "figure skating world championships",
-            "ice skating championship",
-            "اسکیت نمایشی روی یخ", "پاتیناژ",
-            "اسکیت سرعت کوتاه", "اسکیت سرعت بلند",
-        ],
-    },
-
-    "curling": {
-        "name": "کرلینگ",
-        "emoji": "🥌",
-        "hashtag": "#کرلینگ",
-        "strong_keywords": [
-            "curling", "world curling",
-            "world curling federation", "کرلینگ",
-        ],
-        "keywords": [
-            "curling world championships",
-            "curling olympics", "curling stone",
-            "curling team", "mixed doubles curling",
-            "کرلینگ مختلط", "قهرمانی کرلینگ جهان",
-        ],
-    },
-
-    "bobsleigh": {
-        "name": "بابسلد",
-        "emoji": "🛷",
-        "hashtag": "#بابسلد",
-        "strong_keywords": [
-            "bobsleigh", "bobsled",
-            "ibs f", "بابسلد",
-        ],
-        "keywords": [
-            "bobsleigh world cup",
-            "bobsleigh world championships",
-            "four-man bobsleigh", "two-man bobsleigh",
-            "مسابقات بابسلد", "باب اسلد",
-        ],
-    },
-
-    "skeleton": {
-        "name": "اسکلتون",
-        "emoji": "🛷",
-        "hashtag": "#اسکلتون",
-        "strong_keywords": [
-            "skeleton sport", "skeleton racing",
-            "اسکلتون",
-        ],
-        "keywords": [
-            "skeleton world cup",
-            "skeleton world championships",
-            "skeleton athlete", "مسابقات اسکلتون",
-        ],
-    },
-
-    "luge": {
-        "name": "لوژ",
-        "emoji": "🛷",
-        "hashtag": "#لوژ",
-        "strong_keywords": [
-            "luge", "international luge federation",
-            "fil luge", "لوژ",
-        ],
-        "keywords": [
-            "luge world cup", "luge world championships",
-            "single luge", "doubles luge",
-            "مسابقات لوژ", "لوژ زمستانی",
-        ],
-    },
-
-    "ski_mountaineering": {
-        "name": "اسکی کوهستان",
-        "emoji": "⛷️",
-        "hashtag": "#اسکی_کوهستان",
-        "strong_keywords": [
-            "ski mountaineering", "skimo",
-            "ismf", "اسکی کوهستان",
-        ],
-        "keywords": [
-            "ski mountaineering world cup",
-            "ski mountaineering world championships",
-            "skimo race", "اسکیمو",
-            "مسابقات اسکی کوهستان",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # ژیمناستیک و مهارت‌های حرکتی
-    # ----------------------------------------------------------
-
-    "gymnastics": {
-        "name": "ژیمناستیک",
-        "emoji": "🤸",
-        "hashtag": "#ژیمناستیک",
-        "strong_keywords": [
-            "gymnastics", "world gymnastics",
-            "fig gymnastics", "gymnast",
-            "ژیمناستیک", "ژیمناست",
-        ],
-        "keywords": [
-            "artistic gymnastics", "rhythmic gymnastics",
-            "trampoline gymnastics", "acrobatic gymnastics",
-            "aerobic gymnastics", "vault",
-            "uneven bars", "balance beam",
-            "parallel bars", "pommel horse",
-            "rings gymnastics", "floor exercise",
-            "ژیمناستیک هنری", "ژیمناستیک ریتمیک",
-            "ژیمناستیک ترامپولین", "ژیمناستیک آکروباتیک",
-            "دارحلقه", "پارالل", "خرک حلقه",
-            "چوب موازنه", "حرکات زمینی",
-            "قهرمانی ژیمناستیک جهان",
-            "فدراسیون ژیمناستیک",
-        ],
-    },
-
-    "trampoline": {
-        "name": "ترامپولین",
-        "emoji": "🤸",
-        "hashtag": "#ترامپولین",
-        "strong_keywords": [
-            "trampoline", "trampoline gymnastics",
-            "ترامپولین", "ژیمناستیک ترامپولین",
-        ],
-        "keywords": [
-            "trampoline world championships",
-            "double mini trampoline",
-            "synchronized trampoline",
-            "مسابقات ترامپولین",
-        ],
-    },
-
-    "sport_climbing": {
-        "name": "سنگ‌نوردی",
-        "emoji": "🧗",
-        "hashtag": "#سنگ_نوردی",
-        "strong_keywords": [
-            "sport climbing", "world climbing",
-            "ifsc climbing", "سنگ نوردی", "سنگ‌نوردی",
-        ],
-        "keywords": [
-            "lead climbing", "speed climbing",
-            "bouldering", "climbing world cup",
-            "climbing world championships",
-            "rock climber", "climbing olympics",
-            "سنگ نورد", "سنگ‌نورد",
-            "بولدرینگ", "سرطناب", "سرعت سنگ نوردی",
-            "قهرمانی سنگ نوردی جهان",
-            "فدراسیون سنگ نوردی",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # دقت، هدف‌گیری و ورزش‌های مهارتی
-    # ----------------------------------------------------------
-
-    "archery": {
-        "name": "تیراندازی با کمان",
-        "emoji": "🏹",
-        "hashtag": "#تیراندازی_با_کمان",
-        "strong_keywords": [
-            "archery", "world archery",
-            "archery world cup",
-            "تیراندازی با کمان", "کماندار",
-        ],
-        "keywords": [
-            "recurve archery", "compound archery",
-            "barebow", "archery target",
-            "archery world championships",
-            "archery olympics", "archer",
-            "تیراندازی ریکرو", "تیراندازی کامپوند",
-            "کمان ریکرو", "کمان کامپوند",
-            "قهرمانی تیراندازی با کمان جهان",
-            "فدراسیون تیراندازی با کمان",
-        ],
-    },
-
-    "shooting": {
-        "name": "تیراندازی",
-        "emoji": "🎯",
-        "hashtag": "#تیراندازی",
-        "strong_keywords": [
-            "sport shooting", "issf",
-            "international shooting sport federation",
-            "shooting world cup", "تیراندازی ورزشی",
-            "تیرانداز", "تیراندازی المپیک",
-        ],
-        "keywords": [
-            "rifle shooting", "pistol shooting",
-            "shotgun shooting", "skeet shooting",
-            "trap shooting", "air rifle",
-            "air pistol", "10m air rifle",
-            "25m pistol", "50m rifle",
-            "shooting world championships",
-            "تپانچه بادی", "تفنگ بادی",
-            "تفنگ سه وضعیت", "تپانچه ۲۵ متر",
-            "تفنگ ۵۰ متر", "تیراندازی اهداف پروازی",
-            "تراپ", "اسکیت تیراندازی",
-            "فدراسیون تیراندازی",
-            "تیم ملی تیراندازی",
-        ],
-    },
-
-    "golf": {
-        "name": "گلف",
-        "emoji": "⛳",
-        "hashtag": "#گلف",
-        "strong_keywords": [
-            "golf", "pga tour", "lpga",
-            "ryder cup", "گلف",
-        ],
-        "keywords": [
-            "golfer", "birdie", "eagle",
-            "putt", "fairway", "golf course",
-            "masters tournament golf",
-            "the open championship golf",
-            "us open golf", "golf major",
-            "گلف باز", "گلف‌باز",
-            "قهرمانی گلف", "مسابقات گلف",
-        ],
-    },
-
-    "billiards": {
-        "name": "بیلیارد",
-        "emoji": "🎱",
-        "hashtag": "#بیلیارد",
-        "strong_keywords": [
-            "billiards", "pool", "snooker",
-            "world snooker", "بیلیارد", "اسنوکر",
-        ],
-        "keywords": [
-            "nine-ball", "nine ball",
-            "eight-ball", "eight ball",
-            "three-cushion billiards",
-            "snooker world championship",
-            "snooker ranking", "cue sports",
-            "pool championship", "billiard player",
-            "پاکت بیلیارد", "اسنوکر قهرمانی جهان",
-            "قهرمانی بیلیارد", "فدراسیون بولینگ و بیلیارد",
-        ],
-    },
-
-    "bowling": {
-        "name": "بولینگ",
-        "emoji": "🎳",
-        "hashtag": "#بولینگ",
-        "strong_keywords": [
-            "bowling", "world bowling",
-            "ten-pin bowling", "بولینگ",
-        ],
-        "keywords": [
-            "bowler", "bowling championship",
-            "bowling world cup", "pba bowling",
-            "ten pin", "bowling tournament",
-            "مسابقات بولینگ", "قهرمانی بولینگ",
-        ],
-    },
-
-    "darts": {
-        "name": "دارت",
-        "emoji": "🎯",
-        "hashtag": "#دارت",
-        "strong_keywords": [
-            "darts", "pdc darts",
-            "professional darts corporation", "دارت",
-        ],
-        "keywords": [
-            "darts world championship",
-            "darts premier league", "dart player",
-            "دارت حرفه ای", "مسابقات دارت",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # ورزش‌های فکری و الکترونیکی
-    # ----------------------------------------------------------
-
-    "chess": {
-        "name": "شطرنج",
-        "emoji": "♟️",
-        "hashtag": "#شطرنج",
-        "strong_keywords": [
-            "chess", "fide", "world chess championship",
-            "chess olympiad", "شطرنج", "فیده",
-        ],
-        "keywords": [
-            "grandmaster", "international master",
-            "checkmate", "chessboard",
-            "candidates tournament chess",
-            "rapid chess", "blitz chess",
-            "classical chess", "chess ranking",
-            "chess world cup", "chess tournament",
-            "chess champion", "chess player",
-            "استاد بزرگ شطرنج", "استاد بین المللی شطرنج",
-            "استاد بین‌المللی شطرنج",
-            "المپیاد شطرنج", "جام جهانی شطرنج",
-            "قهرمانی شطرنج جهان", "مسابقات کاندیداها",
-            "شطرنج سریع", "شطرنج برق آسا",
-            "شطرنج برق‌آسا", "رنکینگ شطرنج",
-            "فدراسیون شطرنج",
-        ],
-    },
-
-    "bridge": {
-        "name": "بریج",
-        "emoji": "🃏",
-        "hashtag": "#بریج",
-        "strong_keywords": [
-            "contract bridge", "world bridge federation",
-            "bridge championship", "بریج",
-        ],
-        "keywords": [
-            "bridge tournament", "bridge olympiad",
-            "bridge player", "بازی بریج",
-            "قهرمانی بریج",
-        ],
-    },
-
-    "esports": {
-        "name": "ورزش‌های الکترونیکی",
-        "emoji": "🎮",
-        "hashtag": "#Esports",
-        "strong_keywords": [
-            "esports", "e-sports", "esport",
-            "esports world cup", "esports world championship",
-            "counter-strike", "counter strike",
-            "dota 2", "league of legends",
-            "valorant esports", "overwatch esports",
-            "ورزش الکترونیکی", "ورزش های الکترونیکی",
-            "ورزش‌های الکترونیکی",
-            "مسابقات ورزش های الکترونیکی",
-        ],
-        "keywords": [
-            "competitive gaming", "esports tournament",
-            "esports team", "esports player",
-            "esports championship", "major tournament",
-            "the international dota", "lcs league of legends",
-            "lec league of legends", "vct valorant",
-            "cs2 major", "blast premier",
-            "esl pro league", "gaming competition",
-            "قهرمانی ورزش های الکترونیکی",
-            "تیم ورزش الکترونیکی",
-            "بازیکن حرفه ای بازی",
-            "مسابقات جهانی بازی های رایانه ای",
-        ],
-    },
-
-    # ----------------------------------------------------------
-    # ورزش‌های چندرشته‌ای و خاص
-    # ----------------------------------------------------------
-
-    "modern_pentathlon": {
-        "name": "پنج‌گانه مدرن",
-        "emoji": "🏅",
-        "hashtag": "#پنج_گانه_مدرن",
-        "strong_keywords": [
-            "modern pentathlon", "uipm",
-            "پنج گانه مدرن", "پنج‌گانه مدرن",
-        ],
-        "keywords": [
-            "pentathlon world championships",
-            "laser run", "modern pentathlete",
-            "پنج گانه المپیک", "پنجگانه مدرن",
-            "مسابقات پنج گانه مدرن",
-        ],
-    },
-
-    "equestrian": {
-        "name": "سوارکاری",
-        "emoji": "🏇",
-        "hashtag": "#سوارکاری",
-        "strong_keywords": [
-            "equestrian", "fei", "horse riding",
-            "سوارکاری", "سوارکار",
-        ],
-        "keywords": [
-            "show jumping", "dressage",
-            "eventing", "equestrian jumping",
-            "horse racing", "equestrian world championships",
-            "fei world cup", "horse rider",
-            "اسب سواری", "اسب‌سواری",
-            "پرش با اسب", "درساژ",
-            "سه روزه سوارکاری", "مسابقات سوارکاری",
-            "فدراسیون سوارکاری",
-        ],
-    },
-
-    "polo": {
-        "name": "چوگان",
-        "emoji": "🐎",
-        "hashtag": "#چوگان",
-        "strong_keywords": [
-            "polo", "international polo federation",
-            "چوگان",
-        ],
-        "keywords": [
-            "polo world championship",
-            "polo tournament", "polo player",
-            "چوگان باز", "چوگان‌باز",
-            "مسابقات چوگان", "فدراسیون چوگان",
-        ],
-    },
-
-    "kabaddi": {
-        "name": "کبدی",
-        "emoji": "🤼",
-        "hashtag": "#کبدی",
-        "strong_keywords": [
-            "kabaddi", "pro kabaddi league",
-            "کبدی", "لیگ حرفه ای کبدی",
-        ],
-        "keywords": [
-            "kabaddi world cup", "kabaddi championship",
-            "asian kabaddi championship",
-            "kabaddi player", "kabaddi league",
+        [
             "کبدی ساحلی", "کبدی سالنی",
-            "تیم ملی کبدی", "فدراسیون کبدی",
+            "تیم ملی کبدی", "لیگ کبدی",
+            "بازیکن کبدی", "kabaddi team",
+            "kabaddi player", "kabaddi world cup",
+            "beach kabaddi",
         ],
-    },
+    ),
 
-    "sepaktakraw": {
-        "name": "سپک‌تاکرا",
-        "emoji": "🤸",
-        "hashtag": "#سپک_تاکرا",
-        "strong_keywords": [
-            "sepak takraw", "sepaktakraw",
+    "sepaktakraw": _sport(
+        "سپک تاکرا", "🏐", "#سپک_تاکرا",
+        [
             "سپک تاکرا", "سپک‌تاکرا",
+            "sepak takraw", "sepak takraw",
         ],
-        "keywords": [
-            "sepak takraw world cup",
+        [
+            "تیم سپک تاکرا", "لیگ سپک تاکرا",
+            "بازیکن سپک تاکرا", "sepak takraw team",
             "sepak takraw championship",
-            "regu sepak takraw",
-            "تیم ملی سپک تاکرا",
-            "مسابقات سپک تاکرا",
         ],
-    },
+    ),
 
-    "korfball": {
-        "name": "کورفبال",
-        "emoji": "🏀",
-        "hashtag": "#کورفبال",
-        "strong_keywords": [
-            "korfball", "international korfball federation",
-            "کورفبال",
-        ],
-        "keywords": [
-            "korfball world championship",
-            "korfball league", "korfball player",
-            "مسابقات کورفبال",
-        ],
-    },
-
-    "netball": {
-        "name": "نتبال",
-        "emoji": "🏐",
-        "hashtag": "#نتبال",
-        "strong_keywords": [
-            "netball", "world netball",
-            "نتبال",
-        ],
-        "keywords": [
-            "netball world cup", "netball championship",
-            "netball super league", "netball player",
-            "مسابقات نتبال",
-        ],
-    },
-
-    "lacrosse": {
-        "name": "لاکراس",
-        "emoji": "🥍",
-        "hashtag": "#لاکراس",
-        "strong_keywords": [
-            "lacrosse", "world lacrosse",
-            "لاکراس",
-        ],
-        "keywords": [
-            "lacrosse world championship",
-            "lacrosse league", "lacrosse player",
-            "box lacrosse", "field lacrosse",
-            "مسابقات لاکراس",
-        ],
-    },
-
-    "floorball": {
-        "name": "فلوربال",
-        "emoji": "🏑",
-        "hashtag": "#فلوربال",
-        "strong_keywords": [
-            "floorball", "international floorball federation",
-            "iff floorball", "فلوربال",
-        ],
-        "keywords": [
-            "floorball world championships",
-            "floorball league", "floorball player",
-            "مسابقات فلوربال",
-        ],
-    },
-
-    "dragon_boat": {
-        "name": "دراگون‌بوت",
-        "emoji": "🚣",
-        "hashtag": "#دراگون_بوت",
-        "strong_keywords": [
-            "dragon boat", "dragon boating",
-            "دراگون بوت", "دراگون‌بوت",
-        ],
-        "keywords": [
+    "dragon_boat": _sport(
+        "دراگون بوت", "🚣", "#دراگون_بوت",
+        [
+            "دراگون بوت", "dragon boat",
             "dragon boat racing",
-            "dragon boat world championships",
-            "dragon boat festival racing",
-            "قایقرانی دراگون بوت",
         ],
-    },
+        [
+            "قایقرانی دراگون بوت", "تیم دراگون بوت",
+            "مسابقات دراگون بوت", "dragon boat team",
+            "dragon boat championship",
+        ],
+    ),
 
-    "dance_sport": {
-        "name": "ورزش‌های رقص",
-        "emoji": "💃",
-        "hashtag": "#رقص_ورزشی",
-        "strong_keywords": [
-            "dance sport", "dancesport",
-            "world dance sport federation",
-            "رقص ورزشی",
+    "teqball": _sport(
+        "تکبال", "⚽", "#تکبال",
+        [
+            "تکبال", "teqball",
+            "international teqball federation",
         ],
-        "keywords": [
-            "breaking sport", "competitive ballroom",
-            "latin dance sport", "standard dance",
-            "breakdancing competition",
-            "مسابقات رقص ورزشی",
+        [
+            "تیم تکبال", "بازیکن تکبال",
+            "مسابقات تکبال", "teqball player",
+            "teqball championship",
         ],
-    },
+    ),
 
-    "sport_aerobics": {
-        "name": "ایروبیک ورزشی",
-        "emoji": "🤸",
-        "hashtag": "#ایروبیک_ورزشی",
-        "strong_keywords": [
-            "aerobic gymnastics", "sport aerobics",
-            "ایروبیک ورزشی",
-        ],
-        "keywords": [
-            "aerobic gymnastics world championships",
-            "aerobic sport", "ایروبیک قهرمانی",
-        ],
-    },
+    # ---------------------------------------------------------
+    # ورزش‌های راکتی
+    # ---------------------------------------------------------
 
-    "orienteering": {
-        "name": "جهت‌یابی ورزشی",
-        "emoji": "🧭",
-        "hashtag": "#جهت_یابی",
-        "strong_keywords": [
-            "orienteering", "international orienteering federation",
+    "tennis": _sport(
+        "تنیس", "🎾", "#تنیس",
+        [
+            "تنیس", "tennis",
+            "wimbledon", "roland garros",
+            "french open", "us open tennis",
+            "australian open tennis",
+            "davis cup", "billie jean king cup",
+        ],
+        [
+            "تنیسور", "مسابقات تنیس",
+            "تنیس آزاد", "گرند اسلم",
+            "تنیس زنان", "تنیس مردان",
+            "قهرمانی تنیس", "فینال تنیس",
+            "بازیکن تنیس", "تور تنیس",
+            "tennis player", "tennis tournament",
+            "tennis championship", "grand slam",
+            "atp tour", "wta tour",
+            "tennis final", "tennis ranking",
+            "tennis world",
+        ],
+    ),
+
+    "table_tennis": _sport(
+        "تنیس روی میز", "🏓", "#تنیس_روی_میز",
+        [
+            "تنیس روی میز", "table tennis",
+            "پینگ پنگ", "پینگ‌پنگ",
+            "ittf", "world table tennis",
+        ],
+        [
+            "بازیکن تنیس روی میز", "مسابقات پینگ پنگ",
+            "تیم ملی تنیس روی میز", "لیگ تنیس روی میز",
+            "table tennis player", "table tennis team",
+            "ping pong championship",
+        ],
+    ),
+
+    "badminton": _sport(
+        "بدمینتون", "🏸", "#بدمینتون",
+        [
+            "بدمینتون", "badminton",
+            "bwf", "badminton world federation",
+        ],
+        [
+            "بازیکن بدمینتون", "تیم بدمینتون",
+            "مسابقات بدمینتون", "لیگ بدمینتون",
+            "بدمینتون دونفره", "بدمینتون انفرادی",
+            "badminton player", "badminton team",
+            "badminton championship", "badminton singles",
+            "badminton doubles",
+        ],
+    ),
+
+    "squash": _sport(
+        "اسکواش", "🎾", "#اسکواش",
+        [
+            "اسکواش", "squash",
+            "world squash federation",
+        ],
+        [
+            "بازیکن اسکواش", "مسابقات اسکواش",
+            "تیم اسکواش", "لیگ اسکواش",
+            "squash player", "squash championship",
+            "squash tournament",
+        ],
+    ),
+
+    "padel": _sport(
+        "پدل", "🎾", "#پدل",
+        [
+            "پدل", "padel",
+            "international padel federation",
+        ],
+        [
+            "تنیس پدل", "بازیکن پدل",
+            "مسابقات پدل", "لیگ پدل",
+            "padel player", "padel tournament",
+            "padel championship",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # ورزش‌های رزمی
+    # ---------------------------------------------------------
+
+    "wrestling": _sport(
+        "کشتی", "🤼", "#کشتی",
+        [
+            "کشتی", "wrestling",
+            "united world wrestling",
+            "uww", "freestyle wrestling",
+            "greco roman wrestling",
+        ],
+        [
+            "کشتی آزاد", "کشتی فرنگی",
+            "کشتی پهلوانی", "کشتی زنان",
+            "کشتی قهرمانی جهان", "تیم ملی کشتی",
+            "کشتی گیر", "کشتی‌گیر",
+            "مدال کشتی", "وزن کشتی",
+            "wrestler", "wrestling championship",
+            "wrestling world championships",
+            "freestyle wrestler", "greco roman",
+        ],
+    ),
+
+    "boxing": _sport(
+        "بوکس", "🥊", "#بوکس",
+        [
+            "بوکس", "boxing",
+            "iba boxing", "world boxing",
+            "amateur boxing",
+        ],
+        [
+            "بوکسور", "مبارزه بوکس",
+            "مسابقات بوکس", "قهرمانی بوکس",
+            "بوکس حرفه ای", "بوکس حرفه‌ای",
+            "بوکس آماتور", "ناک اوت",
+            "ناک‌اوت", "ضربه فنی بوکس",
+            "boxing match", "boxing champion",
+            "boxing championship", "boxing fight",
+            "professional boxing", "knockout",
+        ],
+    ),
+
+    "mma": _sport(
+        "هنرهای رزمی ترکیبی", "🥋", "#MMA",
+        [
+            "mma", "ufc", "bellator",
+            "one championship", "pfl mma",
+            "mixed martial arts",
+        ],
+        [
+            "هنرهای رزمی ترکیبی", "مبارزه ترکیبی",
+            "فایتر mma", "مبارز mma",
+            "مسابقات ufc", "قهرمانی ufc",
+            "mma fighter", "mma fight",
+            "mixed martial arts fighter",
+            "ultimate fighting championship",
+        ],
+    ),
+
+    "taekwondo": _sport(
+        "تکواندو", "🥋", "#تکواندو",
+        [
+            "تکواندو", "taekwondo",
+            "world taekwondo", "wt taekwondo",
+        ],
+        [
+            "تیم ملی تکواندو", "تکواندوکار",
+            "مسابقات تکواندو", "قهرمانی تکواندو",
+            "تکواندو زنان", "تکواندو مردان",
+            "مدال تکواندو", "وزن تکواندو",
+            "taekwondo athlete", "taekwondo player",
+            "taekwondo championship",
+        ],
+    ),
+
+    "karate": _sport(
+        "کاراته", "🥋", "#کاراته",
+        [
+            "کاراته", "karate",
+            "world karate federation",
+            "wkf karate",
+        ],
+        [
+            "کاراته کا", "کاراته‌کا",
+            "کاراته کاتا", "کاراته کومیته",
+            "مسابقات کاراته", "قهرمانی کاراته",
+            "تیم ملی کاراته", "مدال کاراته",
+            "karate athlete", "karate championship",
+            "karate kata", "karate kumite",
+        ],
+    ),
+
+    "judo": _sport(
+        "جودو", "🥋", "#جودو",
+        [
+            "جودو", "judo",
+            "international judo federation",
+            "ijf judo",
+        ],
+        [
+            "جودوکار", "مسابقات جودو",
+            "قهرمانی جودو", "تیم ملی جودو",
+            "مدال جودو", "وزن جودو",
+            "judo athlete", "judo player",
+            "judo championship",
+        ],
+    ),
+
+    "fencing": _sport(
+        "شمشیربازی", "🤺", "#شمشیربازی",
+        [
+            "شمشیربازی", "fencing",
+            "international fencing federation",
+            "fie fencing",
+        ],
+        [
+            "اسلحه اپه", "اسلحه سابر",
+            "اسلحه فلوره", "شمشیرباز",
+            "تیم ملی شمشیربازی", "مسابقات شمشیربازی",
+            "قهرمانی شمشیربازی", "مدال شمشیربازی",
+            "fencer", "fencing championship",
+            "foil fencing", "sabre fencing",
+            "épée fencing", "epee fencing",
+        ],
+    ),
+
+    "kickboxing": _sport(
+        "کیک‌بوکسینگ", "🥊", "#کیک_بوکسینگ",
+        [
+            "کیک بوکسینگ", "کیک‌بوکسینگ",
+            "kickboxing", "world association of kickboxing organizations",
+        ],
+        [
+            "کیک بوکسور", "مسابقات کیک بوکسینگ",
+            "قهرمانی کیک بوکسینگ", "تیم ملی کیک بوکسینگ",
+            "kickboxer", "kickboxing championship",
+            "kickboxing fight",
+        ],
+    ),
+
+    "muay_thai": _sport(
+        "موی تای", "🥊", "#موی_تای",
+        [
+            "موی تای", "موی‌تای",
+            "muay thai", "ifma",
+        ],
+        [
+            "موی تای کار", "مسابقات موی تای",
+            "قهرمانی موی تای", "تیم ملی موی تای",
+            "muay thai fighter", "muay thai championship",
+        ],
+    ),
+
+    "wushu": _sport(
+        "ووشو", "🥋", "#ووشو",
+        [
+            "ووشو", "wushu",
+            "international wushu federation",
+        ],
+        [
+            "ساندا", "تالو", "ووشوکار",
+            "مسابقات ووشو", "قهرمانی ووشو",
+            "تیم ملی ووشو", "مدال ووشو",
+            "wushu athlete", "wushu championship",
+            "sanda", "taolu",
+        ],
+    ),
+
+    "ju_jitsu": _sport(
+        "جوجیتسو", "🥋", "#جوجیتسو",
+        [
+            "جوجیتسو", "جوجیتسو برزیلی",
+            "ju jitsu", "jiu jitsu",
+            "brazilian jiu jitsu", "jjif",
+        ],
+        [
+            "جوجیتسوکار", "مسابقات جوجیتسو",
+            "قهرمانی جوجیتسو", "جوجیتسو برزیلی",
+            "bjj", "jiu jitsu fighter",
+            "ju jitsu championship",
+        ],
+    ),
+
+    "sambo": _sport(
+        "سامبو", "🥋", "#سامبو",
+        [
+            "سامبو", "sambo",
+            "international sambo federation",
+        ],
+        [
+            "سامبوکار", "مسابقات سامبو",
+            "قهرمانی سامبو", "تیم ملی سامبو",
+            "sambo fighter", "sambo championship",
+            "combat sambo", "sport sambo",
+        ],
+    ),
+
+    "sumo": _sport(
+        "سومو", "🤼", "#سومو",
+        [
+            "سومو", "sumo",
+            "japan sumo association",
+        ],
+        [
+            "کشتی سومو", "کشتی گیر سومو",
+            "مسابقات سومو", "قهرمانی سومو",
+            "sumo wrestler", "sumo tournament",
+            "sumo championship",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # قدرتی و بدنسازی
+    # ---------------------------------------------------------
+
+    "weightlifting": _sport(
+        "وزنه‌برداری", "🏋️", "#وزنه_برداری",
+        [
+            "وزنه برداری", "وزنه‌برداری",
+            "weightlifting", "international weightlifting federation",
+            "iwf weightlifting",
+        ],
+        [
+            "وزنه بردار", "وزنه‌بردار",
+            "یک ضرب", "دو ضرب",
+            "حرکت یک ضرب", "حرکت دو ضرب",
+            "رکورد وزنه برداری", "رکورد وزنه‌برداری",
+            "قهرمانی وزنه برداری", "تیم ملی وزنه برداری",
+            "مدال وزنه برداری", "وزن برداری",
+            "weightlifter", "weightlifting championship",
+            "snatch", "clean and jerk",
+        ],
+    ),
+
+    "powerlifting": _sport(
+        "پاورلیفتینگ", "🏋️", "#پاورلیفتینگ",
+        [
+            "پاورلیفتینگ", "powerlifting",
+            "international powerlifting federation",
+        ],
+        [
+            "پاورلیفت", "اسکوات", "ددلیفت",
+            "پرس سینه", "مسابقات پاورلیفتینگ",
+            "قهرمانی پاورلیفتینگ", "powerlifter",
+            "powerlifting championship",
+            "squat", "deadlift", "bench press",
+        ],
+    ),
+
+    "bodybuilding": _sport(
+        "پرورش اندام", "💪", "#پرورش_اندام",
+        [
+            "پرورش اندام", "بدنسازی قهرمانی",
+            "bodybuilding", "ifbb",
+        ],
+        [
+            "بدنساز", "بدنسازی حرفه ای",
+            "بدنسازی حرفه‌ای", "فیزیک کلاسیک",
+            "فیزیک مردان", "فیزیک زنان",
+            "مستر المپیا", "مسترالمپیا",
+            "مسابقات پرورش اندام", "قهرمانی پرورش اندام",
+            "bodybuilder", "mr olympia",
+            "classic physique", "men's physique",
+        ],
+    ),
+
+    "armwrestling": _sport(
+        "مچ‌اندازی", "💪", "#مچ_اندازی",
+        [
+            "مچ اندازی", "مچ‌اندازی",
+            "arm wrestling", "armwrestling",
+        ],
+        [
+            "مچ انداز", "مچ‌انداز",
+            "مسابقات مچ اندازی", "قهرمانی مچ اندازی",
+            "arm wrestler", "arm wrestling championship",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # دوومیدانی و ورزش‌های استقامتی
+    # ---------------------------------------------------------
+
+    "athletics": _sport(
+        "دوومیدانی", "🏃", "#دوومیدانی",
+        [
+            "دوومیدانی", "athletics",
+            "world athletics",
+            "track and field",
+        ],
+        [
+            "دو سرعت", "دو نیمه استقامت",
+            "دو استقامت", "پرش طول",
+            "پرش ارتفاع", "پرش سه گام",
+            "پرش با نیزه", "پرتاب دیسک",
+            "پرتاب نیزه", "پرتاب وزنه",
+            "دو ۱۰۰ متر", "دو ۲۰۰ متر",
+            "دو ۴۰۰ متر", "دو ۸۰۰ متر",
+            "دو ۱۵۰۰ متر", "دو ۵۰۰۰ متر",
+            "دو ۱۰۰۰۰ متر", "مانع دوومیدانی",
+            "مسابقات دوومیدانی", "قهرمانی دوومیدانی",
+            "athletics championship", "track and field",
+            "long jump", "high jump", "pole vault",
+            "triple jump", "discus throw",
+            "javelin throw", "shot put",
+            "100 metres", "200 metres",
+            "400 metres", "hurdles",
+        ],
+    ),
+
+    "marathon": _sport(
+        "ماراتن", "🏃", "#ماراتن",
+        [
+            "ماراتن", "marathon",
+            "world marathon majors",
+        ],
+        [
+            "نیمه ماراتن", "دو ماراتن",
+            "مسابقه ماراتن", "ماراتن شهری",
+            "دونده ماراتن", "رکورد ماراتن",
+            "half marathon", "marathon runner",
+            "marathon race", "ultra marathon",
+        ],
+    ),
+
+    "triathlon": _sport(
+        "سه‌گانه", "🏊", "#سه_گانه",
+        [
+            "سه گانه", "سه‌گانه",
+            "triathlon", "world triathlon",
+        ],
+        [
+            "مسابقات سه گانه", "قهرمانی سه گانه",
+            "ورزش سه گانه", "دوگانه ورزشی",
+            "triathlete", "triathlon championship",
+            "ironman triathlon",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # ورزش‌های آبی
+    # ---------------------------------------------------------
+
+    "swimming": _sport(
+        "شنا", "🏊", "#شنا",
+        [
+            "شنا قهرمانی", "شناگران",
+            "swimming", "world aquatics",
+            "fina swimming",
+        ],
+        [
+            "مسابقات شنا", "قهرمانی شنا",
+            "تیم ملی شنا", "شناگر",
+            "شنای آزاد", "شنای کرال",
+            "شنای پروانه", "شنای قورباغه",
+            "شنای پشت", "شنای مختلط",
+            "رکورد شنا", "مدال شنا",
+            "swimmer", "swimming championship",
+            "freestyle swimming", "butterfly swimming",
+            "breaststroke", "backstroke",
+            "individual medley",
+        ],
+    ),
+
+    "diving": _sport(
+        "شیرجه", "🤿", "#شیرجه",
+        [
+            "شیرجه", "diving",
+            "world aquatics diving",
+        ],
+        [
+            "شیرجه از تخته", "شیرجه از سکو",
+            "مسابقات شیرجه", "قهرمانی شیرجه",
+            "شیرجه هماهنگ", "شیرجه دو نفره",
+            "diving championship", "springboard diving",
+            "platform diving", "synchronized diving",
+        ],
+    ),
+
+    "artistic_swimming": _sport(
+        "شنای هنری", "🏊", "#شنای_هنری",
+        [
+            "شنای هنری", "artistic swimming",
+            "synchronized swimming",
+        ],
+        [
+            "مسابقات شنای هنری", "قهرمانی شنای هنری",
+            "تیم شنای هنری", "artistic swimming team",
+            "artistic swimming championship",
+        ],
+    ),
+
+    "rowing": _sport(
+        "روئینگ", "🚣", "#روئینگ",
+        [
+            "روئینگ", "rowing",
+            "world rowing",
+        ],
+        [
+            "قایقرانی روئینگ", "تیم روئینگ",
+            "مسابقات روئینگ", "قهرمانی روئینگ",
+            "قایقران روئینگ", "rowing team",
+            "rowing championship", "rower",
+        ],
+    ),
+
+    "canoeing": _sport(
+        "کانو و کایاک", "🛶", "#کانو_کایاک",
+        [
+            "کانو", "کایاک", "canoeing",
+            "kayaking", "canoe sprint",
+            "canoe slalom", "icf canoe",
+        ],
+        [
+            "قایقرانی کانو", "قایقرانی کایاک",
+            "تیم ملی کانو", "مسابقات کانو",
+            "مسابقات کایاک", "کانو اسلالوم",
+            "کانو سرعت", "قایقران کانو",
+            "canoe sprint", "canoe slalom",
+            "kayak sprint", "kayak athlete",
+        ],
+    ),
+
+    "sailing": _sport(
+        "قایقرانی بادبانی", "⛵", "#قایقرانی_بادبانی",
+        [
+            "قایقرانی بادبانی", "sailing",
+            "world sailing",
+        ],
+        [
+            "مسابقات بادبانی", "قهرمانی بادبانی",
+            "قایقران بادبانی", "قایق بادبانی",
+            "بادبانی المپیک", "sailing championship",
+            "sailor", "sailing competition",
+        ],
+    ),
+
+    "surfing": _sport(
+        "موج‌سواری", "🏄", "#موج_سواری",
+        [
+            "موج سواری", "موج‌سواری",
+            "surfing", "world surfing league",
+        ],
+        [
+            "موج سوار", "موج‌سوار",
+            "مسابقات موج سواری", "قهرمانی موج سواری",
+            "surfboard", "surfer",
+            "surfing championship",
+        ],
+    ),
+
+    "waterski": _sport(
+        "اسکی روی آب", "🌊", "#اسکی_روی_آب",
+        [
+            "اسکی روی آب", "water skiing",
+            "waterski", "wakeboarding",
+        ],
+        [
+            "مسابقات اسکی روی آب", "قهرمانی اسکی روی آب",
+            "اسکی روی آب کابلی", "اسکی روی آب سرعت",
+            "water ski championship", "wakeboard competition",
+        ],
+    ),
+
+    "lifesaving": _sport(
+        "نجات غریق", "🛟", "#نجات_غریق",
+        [
+            "نجات غریق ورزشی", "sport lifesaving",
+            "lifesaving sport",
+        ],
+        [
+            "مسابقات نجات غریق", "قهرمانی نجات غریق",
+            "نجات غریق ساحلی", "lifesaving championship",
+            "lifesaving competition",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # دوچرخه‌سواری و موتوراسپرت
+    # ---------------------------------------------------------
+
+    "cycling": _sport(
+        "دوچرخه‌سواری", "🚴", "#دوچرخه_سواری",
+        [
+            "دوچرخه سواری", "دوچرخه‌سواری",
+            "cycling", "uci cycling",
+            "tour de france", "giro d'italia",
+            "vuelta a espana",
+        ],
+        [
+            "دوچرخه سوار", "دوچرخه‌سوار",
+            "مسابقات دوچرخه سواری", "قهرمانی دوچرخه سواری",
+            "دوچرخه سواری جاده", "دوچرخه سواری پیست",
+            "دوچرخه سواری کوهستان", "بی ام ایکس",
+            "bmx racing", "mountain biking",
+            "track cycling", "road cycling",
+            "cycling championship", "cyclist",
+            "tour de france", "paris roubaix",
+            "uci world championships",
+        ],
+    ),
+
+    "formula1": _sport(
+        "فرمول یک", "🏎️", "#فرمول_یک",
+        [
+            "فرمول یک", "فرمول۱", "formula one",
+            "formula 1", "f1",
+            "fia formula one world championship",
+        ],
+        [
+            "گرندپری", "گرند پری",
+            "مسابقات فرمول یک", "قهرمانی فرمول یک",
+            "راننده فرمول یک", "تیم فرمول یک",
+            "پیست فرمول یک", "جایزه بزرگ",
+            "مک لارن", "مکلارن",
+            "ردبول ریسینگ", "فراری فرمول یک",
+            "مرسدس فرمول یک",
+            "formula one driver", "formula one team",
+            "formula one race", "formula one championship",
+            "grand prix", "pit stop", "pole position",
+            "formula one qualifying",
+        ],
+    ),
+
+    "motogp": _sport(
+        "موتوجی‌پی", "🏍️", "#موتوجی_پی",
+        [
+            "موتوجی پی", "موتوجی‌پی",
+            "motogp", "moto gp",
+            "fim motogp",
+        ],
+        [
+            "موتو جی پی", "مسابقات موتوجی پی",
+            "قهرمانی موتوجی پی", "راننده موتوجی پی",
+            "موتورسوار موتوجی پی", "موتو۲",
+            "موتو۳", "moto2", "moto3",
+            "motogp rider", "motogp race",
+            "motogp championship",
+        ],
+    ),
+
+    "motorsport": _sport(
+        "اتومبیل‌رانی و موتوراسپرت", "🏁", "#موتوراسپرت",
+        [
+            "موتوراسپرت", "motorsport",
+            "nascar", "world rally championship",
+            "wrc", "indycar",
+            "world endurance championship",
+        ],
+        [
+            "اتومبیلرانی", "اتومبیل‌رانی",
+            "مسابقات اتومبیلرانی", "رالی",
+            "مسابقات رالی", "راننده رالی",
+            "قهرمانی رالی", "مسابقات ناسکار",
+            "مسابقات ایندی کار", "مسابقات استقامت خودرو",
+            "rally racing", "rally driver",
+            "nascar race", "indycar race",
+            "endurance racing", "racing driver",
+            "motorsport championship",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # ورزش‌های زمستانی
+    # ---------------------------------------------------------
+
+    "skiing": _sport(
+        "اسکی", "⛷️", "#اسکی",
+        [
+            "اسکی", "skiing",
+            "fIS skiing", "international ski federation",
+        ],
+        [
+            "اسکی آلپاین", "اسکی صحرانوردی",
+            "اسکی آزاد", "اسکی پرش",
+            "اسکی سرعت", "مسابقات اسکی",
+            "قهرمانی اسکی", "اسکی باز",
+            "اسکی‌باز", "ski jumper",
+            "alpine skiing", "cross country skiing",
+            "freestyle skiing", "ski jumping",
+            "ski championship",
+        ],
+    ),
+
+    "snowboarding": _sport(
+        "اسنوبرد", "🏂", "#اسنوبرد",
+        [
+            "اسنوبرد", "snowboarding",
+        ],
+        [
+            "اسنوبردباز", "مسابقات اسنوبرد",
+            "قهرمانی اسنوبرد", "اسنوبرد کراس",
+            "snowboarder", "snowboard championship",
+            "snowboard cross", "halfpipe snowboarding",
+        ],
+    ),
+
+    "biathlon": _sport(
+        "بیاتلون", "🎿", "#بیاتلون",
+        [
+            "بیاتلون", "biathlon",
+            "international biathlon union",
+        ],
+        [
+            "مسابقات بیاتلون", "قهرمانی بیاتلون",
+            "تیراندازی و اسکی", "biathlon championship",
+            "biathlete",
+        ],
+    ),
+
+    "ice_skating": _sport(
+        "اسکیت روی یخ", "⛸️", "#اسکیت_روی_یخ",
+        [
+            "اسکیت روی یخ", "ice skating",
+            "figure skating", "speed skating",
+        ],
+        [
+            "اسکیت نمایشی", "اسکیت سرعت",
+            "اسکیت روی یخ سرعت", "رقص روی یخ",
+            "مسابقات اسکیت روی یخ", "قهرمانی اسکیت",
+            "figure skater", "speed skater",
+            "figure skating championship",
+            "short track speed skating",
+        ],
+    ),
+
+    "curling": _sport(
+        "کرلینگ", "🥌", "#کرلینگ",
+        [
+            "کرلینگ", "curling",
+            "world curling federation",
+        ],
+        [
+            "تیم کرلینگ", "مسابقات کرلینگ",
+            "قهرمانی کرلینگ", "curling team",
+            "curling championship",
+        ],
+    ),
+
+    "bobsleigh": _sport(
+        "بابسلد", "🛷", "#بابسلد",
+        [
+            "بابسلد", "bobsleigh", "bobsled",
+        ],
+        [
+            "مسابقات بابسلد", "قهرمانی بابسلد",
+            "تیم بابسلد", "bobsleigh team",
+            "bobsleigh championship",
+        ],
+    ),
+
+    "skeleton": _sport(
+        "اسکلتون", "🛷", "#اسکلتون",
+        [
+            "اسکلتون", "skeleton sport",
+        ],
+        [
+            "مسابقات اسکلتون", "قهرمانی اسکلتون",
+            "skeleton racing", "skeleton athlete",
+        ],
+    ),
+
+    "luge": _sport(
+        "لوژ", "🛷", "#لوژ",
+        [
+            "لوژ", "luge",
+        ],
+        [
+            "مسابقات لوژ", "قهرمانی لوژ",
+            "luge athlete", "luge championship",
+        ],
+    ),
+
+    "ski_mountaineering": _sport(
+        "اسکی کوهستان", "⛷️", "#اسکی_کوهستان",
+        [
+            "اسکی کوهستان", "ski mountaineering",
+            "skimo",
+        ],
+        [
+            "مسابقات اسکی کوهستان", "قهرمانی اسکی کوهستان",
+            "ski mountaineering championship",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # ژیمناستیک و مهارت‌های بدنی
+    # ---------------------------------------------------------
+
+    "gymnastics": _sport(
+        "ژیمناستیک", "🤸", "#ژیمناستیک",
+        [
+            "ژیمناستیک", "gymnastics",
+            "international gymnastics federation",
+            "fig gymnastics",
+        ],
+        [
+            "ژیمناست", "ژیمناستیک هنری",
+            "ژیمناستیک ریتمیک", "ژیمناستیک ترامپولین",
+            "ژیمناستیک آکروباتیک", "ژیمناستیک ایروبیک",
+            "مسابقات ژیمناستیک", "قهرمانی ژیمناستیک",
+            "تیم ملی ژیمناستیک", "مدال ژیمناستیک",
+            "gymnast", "artistic gymnastics",
+            "rhythmic gymnastics", "trampoline gymnastics",
+            "acrobatic gymnastics", "aerobic gymnastics",
+            "gymnastics championship",
+        ],
+    ),
+
+    "trampoline": _sport(
+        "ترامپولین", "🤸", "#ترامپولین",
+        [
+            "ترامپولین", "trampoline",
+            "trampoline gymnastics",
+        ],
+        [
+            "مسابقات ترامپولین", "قهرمانی ترامپولین",
+            "تیم ترامپولین", "trampoline athlete",
+            "trampoline championship",
+        ],
+    ),
+
+    "sport_climbing": _sport(
+        "سنگ‌نوردی", "🧗", "#سنگ_نوردی",
+        [
+            "سنگ نوردی", "سنگ‌نوردی",
+            "sport climbing", "ifsc climbing",
+        ],
+        [
+            "سنگ نورد", "سنگ‌نورد",
+            "صعود سرعت", "صعود سرطناب",
+            "بولدرینگ", "مسابقات سنگ نوردی",
+            "قهرمانی سنگ نوردی", "تیم ملی سنگ نوردی",
+            "speed climbing", "lead climbing",
+            "bouldering", "climbing championship",
+            "sport climber",
+        ],
+    ),
+
+    "sport_aerobics": _sport(
+        "ایروبیک ورزشی", "🤸", "#ایروبیک_ورزشی",
+        [
+            "ایروبیک ورزشی", "sport aerobics",
+            "aerobic gymnastics",
+        ],
+        [
+            "مسابقات ایروبیک ورزشی", "قهرمانی ایروبیک ورزشی",
+            "sport aerobics championship",
+        ],
+    ),
+
+    "dance_sport": _sport(
+        "رقص ورزشی", "💃", "#رقص_ورزشی",
+        [
+            "رقص ورزشی", "dance sport",
+            "dancesport",
+        ],
+        [
+            "مسابقات رقص ورزشی", "قهرمانی رقص ورزشی",
+            "رقص سالنی ورزشی", "رقص استاندارد",
+            "رقص لاتین", "dancesport championship",
+            "latin dance sport", "ballroom dance sport",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # دقت، هدف‌گیری و ورزش‌های فکری
+    # ---------------------------------------------------------
+
+    "archery": _sport(
+        "تیراندازی با کمان", "🏹", "#تیراندازی_با_کمان",
+        [
+            "تیراندازی با کمان", "archery",
+            "world archery",
+        ],
+        [
+            "کماندار", "تیم ملی تیراندازی با کمان",
+            "مسابقات تیراندازی با کمان",
+            "قهرمانی تیراندازی با کمان",
+            "کمان ریکرو", "کمان کامپوند",
+            "archer", "archery championship",
+            "recurve archery", "compound archery",
+        ],
+    ),
+
+    "shooting": _sport(
+        "تیراندازی", "🎯", "#تیراندازی",
+        [
+            "تیراندازی ورزشی", "sport shooting",
+            "shooting sport", "issf shooting",
+        ],
+        [
+            "تیراندازی با تفنگ", "تیراندازی با تپانچه",
+            "تیراندازی اهداف پروازی", "تیراندازی تراپ",
+            "تیراندازی اسکیت", "تیرانداز ورزشی",
+            "مسابقات تیراندازی", "قهرمانی تیراندازی",
+            "تیم ملی تیراندازی", "مدال تیراندازی",
+            "rifle shooting", "pistol shooting",
+            "trap shooting", "skeet shooting",
+            "shooting championship", "sport shooter",
+        ],
+    ),
+
+    "golf": _sport(
+        "گلف", "⛳", "#گلف",
+        [
+            "گلف", "golf",
+            "pga tour", "lpga tour",
+            "ryder cup",
+        ],
+        [
+            "گلف باز", "گلف‌باز",
+            "مسابقات گلف", "قهرمانی گلف",
+            "تورنمنت گلف", "زمین گلف",
+            "بازیکن گلف", "golf player",
+            "golf tournament", "golf championship",
+            "masters tournament", "the open championship",
+        ],
+    ),
+
+    "billiards": _sport(
+        "بیلیارد", "🎱", "#بیلیارد",
+        [
+            "بیلیارد", "billiards",
+            "snooker", "world snooker",
+            "pool billiards",
+        ],
+        [
+            "اسنوکر", "پاکت بیلیارد",
+            "بیلیارد سه بال", "بیلیارد انگلیسی",
+            "مسابقات اسنوکر", "قهرمانی اسنوکر",
+            "بازیکن اسنوکر", "توپ سیاه اسنوکر",
+            "snooker player", "snooker championship",
+            "nine ball", "nine-ball",
+            "eight ball", "eight-ball",
+            "carom billiards", "cue sports",
+        ],
+    ),
+
+    "bowling": _sport(
+        "بولینگ", "🎳", "#بولینگ",
+        [
+            "بولینگ", "bowling",
+            "world bowling",
+        ],
+        [
+            "بازیکن بولینگ", "مسابقات بولینگ",
+            "قهرمانی بولینگ", "لیگ بولینگ",
+            "bowling player", "bowling championship",
+            "ten pin bowling",
+        ],
+    ),
+
+    "darts": _sport(
+        "دارت", "🎯", "#دارت",
+        [
+            "دارت", "darts",
+            "professional darts corporation",
+            "pdc darts",
+        ],
+        [
+            "بازیکن دارت", "مسابقات دارت",
+            "قهرمانی دارت", "لیگ دارت",
+            "darts player", "darts championship",
+            "world darts championship",
+        ],
+    ),
+
+    "chess": _sport(
+        "شطرنج", "♟️", "#شطرنج",
+        [
+            "شطرنج", "chess",
+            "fide", "world chess championship",
+        ],
+        [
+            "شطرنج باز", "شطرنج‌باز",
+            "استاد بزرگ شطرنج", "گرندمستر",
+            "مسابقات شطرنج", "قهرمانی شطرنج",
+            "تیم ملی شطرنج", "المپیاد شطرنج",
+            "رپید", "بلیتز", "شطرنج سریع",
+            "شطرنج برق آسا", "شطرنج برق‌آسا",
+            "chess player", "grandmaster",
+            "chess championship", "chess olympiad",
+            "rapid chess", "blitz chess",
+            "classical chess",
+        ],
+    ),
+
+    "bridge": _sport(
+        "بریج", "🃏", "#بریج",
+        [
+            "بریج ورزشی", "contract bridge",
+            "world bridge federation",
+        ],
+        [
+            "مسابقات بریج", "قهرمانی بریج",
+            "تیم بریج", "bridge championship",
+            "bridge tournament",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # ورزش‌های چندرشته‌ای و سوارکاری
+    # ---------------------------------------------------------
+
+    "modern_pentathlon": _sport(
+        "پنج‌گانه مدرن", "🏅", "#پنج_گانه_مدرن",
+        [
+            "پنج گانه مدرن", "پنج‌گانه مدرن",
+            "modern pentathlon",
+            "union internationale de pentathlon moderne",
+        ],
+        [
+            "مسابقات پنج گانه مدرن", "قهرمانی پنج گانه مدرن",
+            "modern pentathlon championship",
+            "pentathlete",
+        ],
+    ),
+
+    "equestrian": _sport(
+        "سوارکاری", "🏇", "#سوارکاری",
+        [
+            "سوارکاری", "equestrian",
+            "fei equestrian",
+            "international equestrian federation",
+        ],
+        [
+            "سوارکار", "مسابقات سوارکاری",
+            "قهرمانی سوارکاری", "پرش با اسب",
+            "درساژ", "سه روزه سوارکاری",
+            "تیم ملی سوارکاری", "اسب سواری ورزشی",
+            "equestrian sport", "show jumping",
+            "dressage", "eventing",
+            "equestrian championship",
+        ],
+    ),
+
+    "polo": _sport(
+        "چوگان", "🐎", "#چوگان",
+        [
+            "چوگان", "چوگان‌بازی",
+            "equestrian polo", "international polo federation",
+        ],
+        [
+            "مسابقات چوگان", "قهرمانی چوگان",
+            "تیم چوگان", "بازیکن چوگان",
+            "polo tournament", "polo championship",
+            "polo player",
+        ],
+    ),
+
+    # ---------------------------------------------------------
+    # ورزش‌های ویژه و نوظهور
+    # ---------------------------------------------------------
+
+    "orienteering": _sport(
+        "جهت‌یابی ورزشی", "🧭", "#جهت_یابی",
+        [
             "جهت یابی ورزشی", "جهت‌یابی ورزشی",
+            "orienteering",
         ],
-        "keywords": [
-            "orienteering world championships",
-            "orienteering world cup",
-            "foot orienteering", "ماراتن جهت یابی",
+        [
+            "مسابقات جهت یابی", "قهرمانی جهت یابی",
+            "orienteering championship",
+            "orienteering athlete",
         ],
-    },
+    ),
 
-    "lifesaving": {
-        "name": "نجات غریق ورزشی",
-        "emoji": "🛟",
-        "hashtag": "#نجات_غریق",
-        "strong_keywords": [
-            "lifesaving sport", "lifesaving world championships",
-            "نجات غریق ورزشی", "نجات‌غریق",
-        ],
-        "keywords": [
-            "lifesaving world cup",
-            "surf lifesaving", "pool lifesaving",
-            "مسابقات نجات غریق",
-        ],
-    },
-
-    "air_sports": {
-        "name": "ورزش‌های هوایی",
-        "emoji": "🪂",
-        "hashtag": "#ورزش_های_هوایی",
-        "strong_keywords": [
-            "air sports", "fai air sports",
-            "federation aeronautique internationale",
+    "air_sports": _sport(
+        "ورزش‌های هوایی", "🪂", "#ورزش_های_هوایی",
+        [
             "ورزش های هوایی", "ورزش‌های هوایی",
+            "air sports", "air sports federation",
         ],
-        "keywords": [
-            "skydiving", "parachuting",
-            "paragliding", "hang gliding",
-            "gliding championship", "aerobatic flying",
-            "ballooning competition",
-            "چتربازی", "پاراشوت", "پاراموتور",
-            "پارگلایدر", "پاراپلان",
-            "مسابقات ورزش های هوایی",
+        [
+            "چتربازی ورزشی", "پاراموتور",
+            "پارگلایدر", "هنگ گلایدر",
+            "مسابقات چتربازی", "مسابقات پاراگلایدر",
+            "skydiving competition", "paragliding competition",
+            "hang gliding", "paramotoring",
         ],
-    },
+    ),
 
-    "waterski": {
-        "name": "اسکی روی آب",
-        "emoji": "🌊",
-        "hashtag": "#اسکی_روی_آب",
-        "strong_keywords": [
-            "waterski", "water skiing",
-            "اسکی روی آب",
+    "fishing_sport": _sport(
+        "ماهیگیری ورزشی", "🎣", "#ماهیگیری_ورزشی",
+        [
+            "ماهیگیری ورزشی", "sport fishing",
+            "competitive fishing",
         ],
-        "keywords": [
-            "wakeboarding", "wake surfing",
-            "waterski world championships",
-            "مسابقات اسکی روی آب",
+        [
+            "مسابقات ماهیگیری", "قهرمانی ماهیگیری",
+            "ماهیگیری رقابتی", "sport fishing championship",
+            "competitive angling",
         ],
-    },
+    ),
 
-    "fishing_sport": {
-        "name": "ماهیگیری ورزشی",
-        "emoji": "🎣",
-        "hashtag": "#ماهیگیری_ورزشی",
-        "strong_keywords": [
-            "sport fishing", "competitive fishing",
-            "ماهیگیری ورزشی",
-        ],
-        "keywords": [
-            "fishing championship",
-            "sport fishing world championship",
-            "bass fishing tournament",
-            "مسابقات ماهیگیری",
-        ],
-    },
-
-    "bodyboard": {
-        "name": "بادی‌بورد",
-        "emoji": "🏄",
-        "hashtag": "#بادی_بورد",
-        "strong_keywords": [
-            "bodyboarding", "bodyboard",
+    "bodyboard": _sport(
+        "بادی‌بورد", "🏄", "#بادی_بورد",
+        [
             "بادی بورد", "بادی‌بورد",
+            "bodyboarding", "bodyboard",
         ],
-        "keywords": [
-            "bodyboard world championship",
+        [
+            "مسابقات بادی بورد", "قهرمانی بادی بورد",
+            "bodyboard championship",
             "bodyboarding competition",
         ],
-    },
+    ),
 
-    "teqball": {
-        "name": "تکبال",
-        "emoji": "⚽",
-        "hashtag": "#تکبال",
-        "strong_keywords": [
-            "teqball", "fiteq", "تکبال",
+    "boccia": _sport(
+        "بوچیا", "♿", "#بوچیا",
+        [
+            "بوچیا", "boccia",
+            "world boccia",
         ],
-        "keywords": [
-            "teqball world championships",
-            "teqball tournament", "teqball player",
-            "مسابقات تکبال",
+        [
+            "بوچیای پارالمپیک", "مسابقات بوچیا",
+            "قهرمانی بوچیا", "ورزشکار بوچیا",
+            "boccia athlete", "boccia championship",
+            "paralympic boccia",
         ],
-    },
+    ),
 
-    "boccia": {
-        "name": "بوچیا",
-        "emoji": "🎯",
-        "hashtag": "#بوچیا",
-        "strong_keywords": [
-            "boccia", "world boccia",
-            "بوچیا",
-        ],
-        "keywords": [
-            "boccia world championships",
-            "boccia paralympics", "boccia player",
-            "مسابقات بوچیا",
-        ],
-    },
+    # ---------------------------------------------------------
+    # ورزش‌های پارالمپیکی
+    # ---------------------------------------------------------
 
-    "para_sports": {
-        "name": "ورزش‌های پارالمپیکی",
-        "emoji": "♿",
-        "hashtag": "#پارالمپیک",
-        "strong_keywords": [
-            "paralympics", "paralympic games",
-            "ipc", "پارالمپیک", "پارالمپیکی",
+    "para_sports": _sport(
+        "ورزش‌های پارالمپیکی", "♿", "#پارالمپیک",
+        [
+            "پارالمپیک", "پارالمپیکی",
+            "paralympic", "paralympics",
+            "paralympic games",
         ],
-        "keywords": [
-            "para athletics", "para swimming",
-            "para cycling", "para archery",
-            "para shooting", "wheelchair basketball",
-            "wheelchair rugby", "wheelchair tennis",
-            "sitting volleyball", "para taekwondo",
-            "para powerlifting", "para badminton",
-            "پارادوومیدانی", "پاراشنا",
-            "دوچرخه سواری پارالمپیک",
+        [
+            "ورزشکار پارالمپیکی", "ورزشکار معلول",
+            "ورزشکاران دارای معلولیت",
+            "بازی های پارالمپیک", "بازی‌های پارالمپیک",
+            "مسابقات پارالمپیک", "مدال پارالمپیک",
+            "رکورد پارالمپیک", "تیم ملی پارالمپیک",
+            "پارادوومیدانی", "پارادوچرخه سواری",
+            "پارادوچرخه‌سواری", "پاراشنا",
+            "پاراتکواندو", "پاراکانو",
+            "پاراروئینگ", "پارابدمینتون",
             "بسکتبال با ویلچر", "راگبی با ویلچر",
-            "تنیس با ویلچر", "والیبال نشسته",
-            "تکواندو پارالمپیک", "پاراوزنه برداری",
-            "پارابدمینتون", "ورزشکاران پارالمپیکی",
+            "تنیس با ویلچر", "فوتبال نابینایان",
+            "گلبال", "والیبال نشسته",
+            "para athletics", "para cycling",
+            "para swimming", "para taekwondo",
+            "para canoe", "para rowing",
+            "para badminton", "wheelchair basketball",
+            "wheelchair rugby", "wheelchair tennis",
+            "blind football", "goalball",
+            "sitting volleyball", "paralympic sport",
+            "paralympic athlete", "paralympic championship",
         ],
-    },
+    ),
 }
 
 
-# --------------------------------------------------------------
-# نام‌های جایگزین و اصطلاحات منطقه‌ای
-# این بخش برای توسعه بعدی و استفاده در تشخیص‌های پیشرفته است.
-# --------------------------------------------------------------
+# -------------------------------------------------------------
+# نام‌های جایگزین رشته‌ها
+#
+# این دیکشنری برای هماهنگی detector.py و تشخیص source hints است.
+# استفاده از مخفف‌های کوتاه و مبهم به‌عنوان alias مستقل توصیه نمی‌شود.
+# -------------------------------------------------------------
 
-SPORT_ALIASES = {
-    "football": ["soccer", "فوتبال", "فوتبال association"],
-    "basketball": ["بسکتبال", "nba", "fiba"],
-    "volleyball": ["والیبال", "fivb", "vnl"],
-    "tennis": ["تنیس", "atp", "wta"],
-    "wrestling": ["کشتی", "uww"],
-    "weightlifting": ["وزنه برداری", "وزنه‌برداری", "iwf"],
-    "athletics": ["دوومیدانی", "دو و میدانی"],
-    "cycling": ["دوچرخه سواری", "دوچرخه‌سواری", "uci"],
-    "formula1": ["فرمول یک", "formula one", "formula 1"],
-    "motogp": ["موتوجی پی", "moto gp", "motogp"],
-    "chess": ["شطرنج", "fide"],
-    "taekwondo": ["تکواندو", "world taekwondo"],
-    "karate": ["کاراته", "wkf"],
-    "judo": ["جودو", "ijf"],
-    "fencing": ["شمشیربازی", "fie"],
-    "archery": ["تیراندازی با کمان", "world archery"],
-    "shooting": ["تیراندازی", "issf"],
-    "rowing": ["روئینگ", "world rowing"],
-    "canoeing": ["کانو", "کایاک", "canoeing"],
-    "sport_climbing": ["سنگ نوردی", "سنگ‌نوردی", "ifsc"],
-    "triathlon": ["سه گانه", "سه‌گانه", "world triathlon"],
-    "curling": ["کرلینگ", "world curling"],
-    "kabaddi": ["کبدی", "kabaddi"],
-    "wushu": ["ووشو", "iwuf"],
+SPORT_ALIASES: Dict[str, List[str]] = {
+    "football": [
+        "soccer", "فوتبال", "فوتبال مردان", "فوتبال زنان",
+    ],
+    "basketball": [
+        "بسکتبال", "basketball", "nba", "fiba",
+    ],
+    "volleyball": [
+        "والیبال", "volleyball", "beach volleyball",
+    ],
+    "handball": [
+        "هندبال", "handball",
+    ],
+    "futsal": [
+        "فوتسال", "futsal",
+    ],
+    "rugby": [
+        "راگبی", "rugby union", "rugby league",
+    ],
+    "american_football": [
+        "فوتبال آمریکایی", "american football",
+    ],
+    "baseball": [
+        "بیسبال", "baseball",
+    ],
+    "softball": [
+        "سافتبال", "softball",
+    ],
+    "hockey": [
+        "هاکی روی چمن", "field hockey",
+    ],
+    "ice_hockey": [
+        "هاکی روی یخ", "ice hockey",
+    ],
+    "water_polo": [
+        "واترپلو", "water polo",
+    ],
+    "tennis": [
+        "تنیس", "tennis",
+    ],
+    "table_tennis": [
+        "تنیس روی میز", "پینگ پنگ", "table tennis",
+    ],
+    "badminton": [
+        "بدمینتون", "badminton",
+    ],
+    "squash": [
+        "اسکواش", "squash",
+    ],
+    "padel": [
+        "پدل", "padel",
+    ],
+    "wrestling": [
+        "کشتی", "wrestling", "freestyle wrestling",
+        "greco roman wrestling",
+    ],
+    "boxing": [
+        "بوکس", "boxing",
+    ],
+    "mma": [
+        "هنرهای رزمی ترکیبی", "mixed martial arts", "ufc",
+    ],
+    "taekwondo": [
+        "تکواندو", "taekwondo",
+    ],
+    "karate": [
+        "کاراته", "karate",
+    ],
+    "judo": [
+        "جودو", "judo",
+    ],
+    "fencing": [
+        "شمشیربازی", "fencing",
+    ],
+    "kickboxing": [
+        "کیک بوکسینگ", "کیک‌بوکسینگ", "kickboxing",
+    ],
+    "muay_thai": [
+        "موی تای", "موی‌تای", "muay thai",
+    ],
+    "wushu": [
+        "ووشو", "wushu", "ساندا", "تالو",
+    ],
+    "ju_jitsu": [
+        "جوجیتسو", "jiu jitsu", "ju jitsu",
+    ],
+    "sambo": [
+        "سامبو", "sambo",
+    ],
+    "sumo": [
+        "سومو", "sumo",
+    ],
+    "weightlifting": [
+        "وزنه برداری", "وزنه‌برداری", "weightlifting",
+    ],
+    "powerlifting": [
+        "پاورلیفتینگ", "powerlifting",
+    ],
+    "bodybuilding": [
+        "پرورش اندام", "بدنسازی", "bodybuilding",
+    ],
+    "armwrestling": [
+        "مچ اندازی", "مچ‌اندازی", "arm wrestling",
+    ],
+    "athletics": [
+        "دوومیدانی", "athletics", "track and field",
+    ],
+    "marathon": [
+        "ماراتن", "marathon",
+    ],
+    "triathlon": [
+        "سه گانه", "سه‌گانه", "triathlon",
+    ],
+    "swimming": [
+        "شنا", "swimming",
+    ],
+    "diving": [
+        "شیرجه", "diving",
+    ],
+    "rowing": [
+        "روئینگ", "rowing",
+    ],
+    "canoeing": [
+        "کانو", "کایاک", "canoeing", "kayaking",
+    ],
+    "sailing": [
+        "قایقرانی بادبانی", "sailing",
+    ],
+    "surfing": [
+        "موج سواری", "موج‌سواری", "surfing",
+    ],
+    "cycling": [
+        "دوچرخه سواری", "دوچرخه‌سواری", "cycling",
+    ],
+    "formula1": [
+        "فرمول یک", "فرمول۱", "formula one",
+        "formula 1", "f1",
+    ],
+    "motogp": [
+        "موتوجی پی", "موتوجی‌پی", "motogp",
+    ],
+    "motorsport": [
+        "موتوراسپرت", "motorsport", "nascar", "wrc",
+    ],
+    "skiing": [
+        "اسکی", "skiing",
+    ],
+    "snowboarding": [
+        "اسنوبرد", "snowboarding",
+    ],
+    "biathlon": [
+        "بیاتلون", "biathlon",
+    ],
+    "ice_skating": [
+        "اسکیت روی یخ", "ice skating", "figure skating",
+    ],
+    "curling": [
+        "کرلینگ", "curling",
+    ],
+    "gymnastics": [
+        "ژیمناستیک", "gymnastics",
+    ],
+    "trampoline": [
+        "ترامپولین", "trampoline",
+    ],
+    "sport_climbing": [
+        "سنگ نوردی", "سنگ‌نوردی", "sport climbing",
+    ],
+    "archery": [
+        "تیراندازی با کمان", "archery",
+    ],
+    "shooting": [
+        "تیراندازی ورزشی", "sport shooting",
+    ],
+    "golf": [
+        "گلف", "golf",
+    ],
+    "billiards": [
+        "بیلیارد", "billiards", "snooker",
+    ],
+    "bowling": [
+        "بولینگ", "bowling",
+    ],
+    "darts": [
+        "دارت", "darts",
+    ],
+    "chess": [
+        "شطرنج", "chess",
+    ],
+    "esports": [
+        "ورزش الکترونیک", "esports", "e-sports",
+    ],
+    "modern_pentathlon": [
+        "پنج گانه مدرن", "پنج‌گانه مدرن",
+        "modern pentathlon",
+    ],
+    "equestrian": [
+        "سوارکاری", "equestrian",
+    ],
+    "polo": [
+        "چوگان", "equestrian polo",
+    ],
+    "kabaddi": [
+        "کبدی", "kabaddi",
+    ],
+    "sepaktakraw": [
+        "سپک تاکرا", "سپک‌تاکرا", "sepak takraw",
+    ],
+    "teqball": [
+        "تکبال", "teqball",
+    ],
+    "boccia": [
+        "بوچیا", "boccia",
+    ],
+    "para_sports": [
+        "پارالمپیک", "paralympic", "paralympics",
+    ],
 }
+
+
+# -------------------------------------------------------------
+# کنترل سازگاری اولیه ساختار در زمان import
+# -------------------------------------------------------------
+
+_REQUIRED_FIELDS = {
+    "name",
+    "emoji",
+    "hashtag",
+    "strong_keywords",
+    "keywords",
+}
+
+for _sport_id, _data in SPORTS.items():
+    _missing = _REQUIRED_FIELDS.difference(_data)
+    if _missing:
+        raise ValueError(
+            f"Invalid sport definition '{_sport_id}': "
+            f"missing fields {sorted(_missing)}"
+        )
+
+    if not isinstance(_data["strong_keywords"], list):
+        raise TypeError(
+            f"strong_keywords must be a list: {_sport_id}"
+        )
+
+    if not isinstance(_data["keywords"], list):
+        raise TypeError(
+            f"keywords must be a list: {_sport_id}"
+        )
+
+    if not _data["name"] or not _data["hashtag"]:
+        raise ValueError(
+            f"Empty name or hashtag for sport: {_sport_id}"
+        )
+
+# بررسی اینکه aliasها به رشته تعریف‌نشده اشاره نکنند.
+for _sport_id in SPORT_ALIASES:
+    if _sport_id not in SPORTS:
+        raise ValueError(
+            f"Alias references unknown sport: {_sport_id}"
+        )
