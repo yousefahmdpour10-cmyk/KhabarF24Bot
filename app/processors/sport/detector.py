@@ -9,12 +9,11 @@ Sport Detector
 - پشتیبانی از SPORT_ALIASES
 - تشخیص نام رشته از عنوان و خلاصه خبر
 - استفاده کنترل‌شده از source_category_hint
-- جلوگیری از تشخیص اشتباه رشته‌های مشابه
+- جلوگیری از انتخاب تصادفی در تشخیص‌های مبهم
 - حفظ رشته معتبر قبلی
-- تکمیل خودکار اطلاعات رشته
+- تکمیل خودکار اطلاعات رشته و لیگ
 - سازگار با ساختار فعلی RawNews و LeagueDetector
 
-نکته:
 این فایل منطق مسابقات زنده و ESPN را تغییر نمی‌دهد.
 """
 
@@ -35,13 +34,9 @@ from app.utils.text_matching import keyword_in_text
 
 MIN_SPORT_SCORE = 2
 
-# حداکثر امتیاز کمکی از کلیدواژه‌های عادی
 MAX_NORMAL_KEYWORD_BONUS = 2
-
-# حداکثر امتیاز اضافه از چند کلیدواژه قوی
 MAX_EXTRA_STRONG_BONUS = 2
 
-# مقادیر عمومی که نباید به یک رشته خاص تبدیل شوند
 GENERIC_SPORT_HINTS = {
     "sport",
     "sports",
@@ -49,7 +44,6 @@ GENERIC_SPORT_HINTS = {
     "ورزشی",
 }
 
-# اصطلاحات نقل‌وانتقالات به‌صورت کنترل‌شده به فوتبال مربوط می‌شوند
 FOOTBALL_TRANSFER_HINTS = {
     "transfer",
     "transfers",
@@ -61,7 +55,6 @@ FOOTBALL_TRANSFER_HINTS = {
     "بازار نقل و انتقالات",
 }
 
-# فقط زبان‌های غیر فارسی معتبر؛ مقدار خالی زبان خارجی محسوب نمی‌شود
 PERSIAN_LANGUAGES = {
     "fa",
     "fas",
@@ -74,9 +67,7 @@ PERSIAN_LANGUAGES = {
 # ----------------------------------------------------------------------
 
 def _normalize(value: Any) -> str:
-    """
-    یکسان‌سازی متن فارسی و انگلیسی برای مقایسه.
-    """
+    """یکسان‌سازی متن فارسی و انگلیسی."""
 
     if value is None:
         return ""
@@ -89,21 +80,14 @@ def _normalize(value: Any) -> str:
     text = text.replace("\u200f", "")
     text = text.replace("\u200e", "")
 
-    # یکسان‌سازی جداکننده‌ها
     text = re.sub(r"[_\-–—]+", " ", text)
-
-    # یکسان‌سازی فاصله‌ها
     text = re.sub(r"\s+", " ", text)
 
     return text.strip()
 
 
 def _as_list(value: Any) -> list:
-    """
-    تبدیل مقدارهای مختلف به لیست.
-
-    از تبدیل اشتباه رشته به لیست حروف جلوگیری می‌کند.
-    """
+    """تبدیل مقادیر مختلف به لیست."""
 
     if value is None:
         return []
@@ -118,13 +102,7 @@ def _as_list(value: Any) -> list:
 
 
 def _language_code(value: Any) -> str:
-    """
-    استخراج کد اصلی زبان.
-
-    مثال:
-    fa-IR -> fa
-    en-US -> en
-    """
+    """استخراج کد اصلی زبان."""
 
     normalized = _normalize(value)
 
@@ -139,12 +117,7 @@ def _language_code(value: Any) -> str:
 # ----------------------------------------------------------------------
 
 def _build_alias_map() -> dict:
-    """
-    ساخت نقشه alias به شناسه اصلی رشته.
-
-    اگر یک alias برای چند رشته تعریف شده باشد،
-    از نگاشت مبهم آن صرف‌نظر می‌کنیم.
-    """
+    """ساخت نقشه alias به شناسه استاندارد رشته."""
 
     candidates = defaultdict(set)
 
@@ -172,7 +145,6 @@ def _build_alias_map() -> dict:
             if normalized_alias:
                 candidates[normalized_alias].add(sport_id)
 
-    # فقط aliasهایی که به یک رشته مشخص اشاره می‌کنند
     return {
         alias: next(iter(sport_ids))
         for alias, sport_ids in candidates.items()
@@ -184,9 +156,7 @@ _ALIAS_TO_SPORT = _build_alias_map()
 
 
 def _resolve_sport(value: Any) -> Optional[str]:
-    """
-    تبدیل شناسه، نام یا alias به شناسه استاندارد رشته.
-    """
+    """تبدیل شناسه، نام یا alias به شناسه استاندارد."""
 
     normalized = _normalize(value)
 
@@ -201,12 +171,7 @@ def _resolve_sport(value: Any) -> Optional[str]:
 # ----------------------------------------------------------------------
 
 def _get_news_text(news: RawNews) -> str:
-    """
-    متن مورد استفاده برای تشخیص رشته.
-
-    عمداً فقط عنوان و خلاصه بررسی می‌شوند تا احتمال
-    تشخیص اشتباه از متن‌های طولانی کاهش پیدا کند.
-    """
+    """متن عنوان و خلاصه خبر."""
 
     title = getattr(news, "title", "") or ""
     summary = getattr(news, "summary", "") or ""
@@ -219,9 +184,7 @@ def _get_news_text(news: RawNews) -> str:
 # ----------------------------------------------------------------------
 
 def _get_source_hints(news: RawNews) -> list:
-    """
-    دریافت source_category_hint با پشتیبانی از string و list.
-    """
+    """دریافت source_category_hint با پشتیبانی از string و list."""
 
     hints = getattr(news, "source_category_hint", None)
 
@@ -233,21 +196,11 @@ def _get_source_hints(news: RawNews) -> list:
 
 
 def _hint_sport(news: RawNews) -> Optional[str]:
-    """
-    تشخیص رشته از راهنمای دسته‌بندی منبع.
-
-    نکته:
-    hint عمومی sport به‌تنهایی رشته خاصی تعیین نمی‌کند.
-    """
-
-    hints = _get_source_hints(news)
-
-    if not hints:
-        return None
+    """تشخیص رشته از راهنمای دسته‌بندی منبع."""
 
     resolved_sports = set()
 
-    for hint in hints:
+    for hint in _get_source_hints(news):
 
         if hint in GENERIC_SPORT_HINTS:
             continue
@@ -261,8 +214,6 @@ def _hint_sport(news: RawNews) -> Optional[str]:
         if sport_id:
             resolved_sports.add(sport_id)
 
-    # اگر چند رشته مختلف در hint وجود داشته باشند،
-    # از انتخاب تصادفی جلوگیری می‌کنیم.
     if len(resolved_sports) == 1:
         return next(iter(resolved_sports))
 
@@ -270,13 +221,9 @@ def _hint_sport(news: RawNews) -> Optional[str]:
 
 
 def _has_football_specific_hint(news: RawNews) -> bool:
-    """
-    بررسی اینکه منبع به‌طور مشخص فوتبالی است یا نه.
-    """
+    """بررسی اینکه منبع به‌طور مشخص فوتبالی است یا نه."""
 
-    hints = _get_source_hints(news)
-
-    for hint in hints:
+    for hint in _get_source_hints(news):
 
         if hint in FOOTBALL_TRANSFER_HINTS:
             return True
@@ -292,9 +239,7 @@ def _has_football_specific_hint(news: RawNews) -> bool:
 # ----------------------------------------------------------------------
 
 def _unique_keywords(values: Any) -> list:
-    """
-    حذف کلیدواژه‌های تکراری پس از نرمال‌سازی.
-    """
+    """حذف کلیدواژه‌های تکراری پس از نرمال‌سازی."""
 
     result = []
     seen = set()
@@ -313,9 +258,7 @@ def _unique_keywords(values: Any) -> list:
 
 
 def _find_matches(text: str, keywords: Any) -> list:
-    """
-    پیدا کردن کلیدواژه‌های منطبق با متن.
-    """
+    """پیدا کردن کلیدواژه‌های منطبق با متن."""
 
     matches = []
 
@@ -335,11 +278,7 @@ def _find_matches(text: str, keywords: Any) -> list:
 
 
 def _get_sport_keywords(sport_data: dict) -> tuple:
-    """
-    استخراج کلیدواژه‌های قوی و عادی.
-
-    از ساختارهای مختلف لیست و tuple پشتیبانی می‌کند.
-    """
+    """استخراج کلیدواژه‌های قوی و عادی."""
 
     strong = _unique_keywords(
         sport_data.get("strong_keywords", [])
@@ -354,7 +293,6 @@ def _get_sport_keywords(sport_data: dict) -> tuple:
         for keyword in strong
     }
 
-    # کلیدواژه قوی دوباره امتیاز عادی نگیرد
     normal = [
         keyword
         for keyword in normal
@@ -372,12 +310,7 @@ def _specificity_score(
     text: str,
     sport_data: dict,
 ) -> tuple:
-    """
-    محاسبه امتیاز تشخیص رشته.
-
-    کلیدواژه‌های قوی وزن بیشتری دارند.
-    کلیدواژه‌های تکراری چند بار امتیاز نمی‌گیرند.
-    """
+    """محاسبه امتیاز تشخیص رشته."""
 
     strong_keywords, normal_keywords = _get_sport_keywords(
         sport_data
@@ -407,9 +340,7 @@ def _specificity_score(
 
 
 def _calculate_scores(text: str) -> dict:
-    """
-    محاسبه امتیاز تمام رشته‌های ورزشی.
-    """
+    """محاسبه امتیاز تمام رشته‌های ورزشی."""
 
     scores = {}
 
@@ -438,10 +369,10 @@ def _calculate_scores(text: str) -> dict:
 
 def _select_best_sport(scores: dict) -> Optional[str]:
     """
-    انتخاب بهترین رشته با اولویت:
-    1. امتیاز بالاتر
-    2. تعداد کلیدواژه‌های قوی بیشتر
-    3. اختصاصی بودن تشخیص
+    انتخاب بهترین رشته.
+
+    اگر دو رشته امتیاز و اختصاصی‌بودن یکسان داشته باشند،
+    بدون راهنمای معتبر منبع، انتخاب انجام نمی‌شود.
     """
 
     if not scores:
@@ -462,7 +393,6 @@ def _select_best_sport(scores: dict) -> Optional[str]:
 
         second_sport, second_data = ranked[1]
 
-        # در صورت برابری کامل، تشخیص مبهم است.
         if (
             best_data["score"] == second_data["score"]
             and best_data["specificity"]
@@ -470,9 +400,12 @@ def _select_best_sport(scores: dict) -> Optional[str]:
         ):
             logger.info(
                 "SPORT_DETECTION_AMBIGUOUS | "
-                f"first={best_sport} | second={second_sport} | "
+                f"first={best_sport} | "
+                f"second={second_sport} | "
                 f"score={best_data['score']}"
             )
+
+            return None
 
     return best_sport
 
@@ -482,9 +415,7 @@ def _select_best_sport(scores: dict) -> Optional[str]:
 # ----------------------------------------------------------------------
 
 def _clear_sport(news: RawNews) -> None:
-    """
-    پاک کردن اطلاعات رشته نامعتبر یا تشخیص‌داده‌نشده.
-    """
+    """پاک کردن اطلاعات رشته نامعتبر."""
 
     news.sport = None
     news.sport_name = None
@@ -493,9 +424,7 @@ def _clear_sport(news: RawNews) -> None:
 
 
 def _fill_sport_metadata(news: RawNews, sport_id: str) -> None:
-    """
-    تکمیل اطلاعات رشته در RawNews.
-    """
+    """تکمیل اطلاعات رشته در RawNews."""
 
     sport_data = SPORTS.get(sport_id)
 
@@ -509,19 +438,34 @@ def _fill_sport_metadata(news: RawNews, sport_id: str) -> None:
     news.sport_hashtag = sport_data.get("hashtag")
 
 
+def _fill_league_if_missing(news: RawNews, text: str) -> None:
+    """تشخیص لیگ در صورت نبود مقدار قبلی."""
+
+    if getattr(news, "league", None) or not text:
+        return
+
+    try:
+        league = detect_league(text)
+
+        if league:
+            news.league = league
+
+    except Exception as exc:
+        logger.warning(
+            "SPORT_LEAGUE_DETECTION_ERROR | error=%s",
+            exc,
+        )
+
+
 # ----------------------------------------------------------------------
 # Main detector
 # ----------------------------------------------------------------------
 
 class SportDetector:
-    """
-    تشخیص رشته ورزشی خبر.
-    """
+    """تشخیص رشته ورزشی خبر."""
 
     async def detect(self, news: RawNews) -> RawNews:
-        """
-        تشخیص رشته و تکمیل اطلاعات آن.
-        """
+        """تشخیص رشته و تکمیل اطلاعات آن."""
 
         if news is None:
             return news
@@ -543,8 +487,11 @@ class SportDetector:
                     resolved_existing,
                 )
 
-                # رشته معتبر قبلی حفظ می‌شود.
-                # فقط اطلاعات ناقص آن تکمیل خواهد شد.
+                _fill_league_if_missing(
+                    news,
+                    _get_news_text(news),
+                )
+
                 return news
 
             logger.warning(
@@ -597,12 +544,13 @@ class SportDetector:
             and is_foreign_language
             and hint_sport == "football"
         ):
-            current_score = scores.get("football", {}).get(
-                "score",
-                0,
-            )
+            current_score = scores.get(
+                "football",
+                {},
+            ).get("score", 0)
 
             if current_score < MIN_SPORT_SCORE:
+
                 scores["football"] = {
                     "score": MIN_SPORT_SCORE,
                     "strong_hits": [],
@@ -610,28 +558,30 @@ class SportDetector:
                     "specificity": 0,
                 }
 
-                detected_sport = "football"
-
         # --------------------------------------------------------------
         # 6. استفاده محتاطانه از hint
         # --------------------------------------------------------------
 
-        if hint_sport and detected_sport:
+        if hint_sport:
 
             hint_score = scores.get(
                 hint_sport,
                 {},
             ).get("score", 0)
 
-            detected_score = scores.get(
-                detected_sport,
-                {},
-            ).get("score", 0)
+            top_score = max(
+                (
+                    data["score"]
+                    for data in scores.values()
+                ),
+                default=0,
+            )
 
-            # فقط وقتی اختلاف کم است، hint معتبر منبع کمک می‌کند.
+            # hint فقط زمانی حق انتخاب دارد که شواهد متنی
+            # کافی داشته باشد و بیش از یک امتیاز عقب نباشد.
             if (
                 hint_score >= MIN_SPORT_SCORE
-                and hint_score >= detected_score - 1
+                and hint_score >= top_score - 1
             ):
                 detected_sport = hint_sport
 
@@ -663,21 +613,7 @@ class SportDetector:
         # 9. تشخیص لیگ / رقابت
         # --------------------------------------------------------------
 
-        try:
-
-            if not getattr(news, "league", None):
-
-                league = detect_league(text)
-
-                if league:
-                    news.league = league
-
-        except Exception as exc:
-
-            logger.warning(
-                "SPORT_LEAGUE_DETECTION_ERROR | "
-                f"sport={detected_sport} | error={exc}"
-            )
+        _fill_league_if_missing(news, text)
 
         # --------------------------------------------------------------
         # 10. Logging
