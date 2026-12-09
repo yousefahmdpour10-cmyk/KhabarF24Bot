@@ -13,6 +13,7 @@ Sport Detector
 - حفظ رشته معتبر قبلی
 - تکمیل خودکار اطلاعات رشته و لیگ
 - سازگار با ساختار فعلی RawNews و LeagueDetector
+- سازگار با قرارداد process در Pipeline
 
 این فایل منطق مسابقات زنده و ESPN را تغییر نمی‌دهد.
 """
@@ -635,3 +636,11 @@ class SportDetector:
         )
 
         return news
+
+    async def process(self, news: RawNews) -> RawNews:
+        """
+        سازگاری با قرارداد NewsPipeline.
+
+        منطق اصلی تشخیص در detect نگهداری می‌شود.
+        """
+        return await self.detect(news)
