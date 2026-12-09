@@ -4,15 +4,17 @@ Importance Scorer
 
 محاسبه اهمیت خبر و تشخیص Breaking.
 
-امتیاز نهایی از سه بخش تشکیل می‌شود:
-1. Event Score     → اهمیت رویداد و کلیدواژه‌های آن
-2. Category Bonus  → اهمیت ذاتی دسته خبر
-3. Source Bonus    → اعتبار منبع، فقط در دسته‌های مناسب
+امتیاز نهایی:
+1. Event Score
+2. Category Bonus
+3. Source Bonus
 
-در خبرهای ورزشی:
-- صرف نام مسابقه یا لیگ باعث Breaking نمی‌شود.
-- قهرمانی، مدال، رکورد، سهمیه و صعود اهمیت بالاتری دارند.
+قواعد ورزشی:
+- نام لیگ و مسابقه به‌تنهایی باعث Breaking نمی‌شود.
+- قهرمانی، مدال، رکورد، سهمیه و صعود اهمیت بالایی دارند.
+- دستاوردهای رشته‌های مختلف ورزشی پشتیبانی می‌شوند.
 - اعتبار منبع به‌تنهایی خبر ورزشی را Breaking نمی‌کند.
+- از امتیازگیری چندباره برای یک رویداد جلوگیری می‌شود.
 """
 
 import re
@@ -44,35 +46,32 @@ SOURCE_BONUS_CATEGORIES = {
 SOURCE_BONUS_HIGH = 2
 SOURCE_BONUS_MEDIUM = 1
 
-# حداکثر امتیاز رویدادهای ورزشی قبل از اضافه شدن امتیاز دسته و ایران
 MAX_SPORT_EVENT_SCORE = 22
+
+# امتیازهای ورزشی به‌صورت مستقل محاسبه می‌شوند.
+# نام رقابت به‌تنهایی امتیاز Breaking ایجاد نمی‌کند.
 
 
 # ----------------------------------------------------------------------
-# رویدادهای ورزشی مهم
+# رویدادهای مهم ورزشی
 # ----------------------------------------------------------------------
 
 SPORT_EVENT_GROUPS = {
     "major_competition": {
-        "score": 6,
+        "score": 3,
         "keywords": [
             "المپیک",
             "بازی های المپیک",
-            "بازی‌های المپیک",
             "المپیک زمستانی",
             "بازی های آسیایی",
-            "بازی‌های آسیایی",
             "بازی های پاراآسیایی",
-            "بازی‌های پاراآسیایی",
             "جام جهانی",
             "قهرمانی جهان",
             "مسابقات جهانی",
             "قهرمانی آسیا",
             "مسابقات آسیایی",
             "جام ملت های آسیا",
-            "جام ملت‌های آسیا",
             "جام ملت های اروپا",
-            "جام ملت‌های اروپا",
             "لیگ قهرمانان اروپا",
             "لیگ قهرمانان آسیا",
             "world cup",
@@ -100,19 +99,22 @@ SPORT_EVENT_GROUPS = {
             "قهرمان اروپا",
             "قهرمان مسابقات شد",
             "قهرمان رقابت ها شد",
-            "قهرمان رقابت‌ها شد",
             "قهرمانی را کسب کرد",
             "به عنوان قهرمانی رسید",
             "عنوان قهرمانی را کسب کرد",
-            "مدال طلای المپیک",
-            "مدال طلای جهان",
-            "مدال طلای آسیا",
+            "قهرمان شد",
+            "به مقام قهرمانی رسید",
+            "قهرمانی را به دست آورد",
+            "قهرمان لیگ شد",
+            "قهرمان جام شد",
             "gold medal",
             "olympic champion",
             "world champion",
             "wins the world championship",
             "wins the title",
             "claims the title",
+            "becomes champion",
+            "wins the championship",
         ],
     },
 
@@ -126,11 +128,12 @@ SPORT_EVENT_GROUPS = {
             "مدال نقره",
             "مدال برنز",
             "مدال آور شد",
-            "مدال‌آور شد",
             "مدال کسب کرد",
             "صاحب مدال شد",
             "روی سکوی قهرمانی رفت",
             "روی سکو رفت",
+            "سه مدال",
+            "دو مدال",
             "gold medal",
             "silver medal",
             "bronze medal",
@@ -156,6 +159,8 @@ SPORT_EVENT_GROUPS = {
             "رکورد ملی ثبت کرد",
             "رکوردشکنی کرد",
             "رکورد شکنی کرد",
+            "رکورد تازه ای ثبت کرد",
+            "رکورد جدیدی ثبت کرد",
             "world record",
             "breaks the world record",
             "sets a world record",
@@ -167,13 +172,14 @@ SPORT_EVENT_GROUPS = {
     },
 
     "qualification": {
-        "score": 8,
+        "score": 9,
         "keywords": [
             "سهمیه المپیک گرفت",
             "سهمیه المپیک را کسب کرد",
             "سهمیه المپیک",
             "سهمیه پارالمپیک",
             "سهمیه جهانی",
+            "سهمیه مسابقات جهانی",
             "صعود به جام جهانی",
             "به جام جهانی صعود کرد",
             "راهی جام جهانی شد",
@@ -203,7 +209,6 @@ SPORT_EVENT_GROUPS = {
             "پیروزی در فینال",
             "فینال مسابقات",
             "فینال رقابت ها",
-            "فینال رقابت‌ها",
             "final victory",
             "wins the final",
             "final winner",
@@ -212,14 +217,11 @@ SPORT_EVENT_GROUPS = {
     },
 
     "semifinal": {
-        "score": 6,
+        "score": 5,
         "keywords": [
             "نیمه نهایی",
-            "نیمه‌نهایی",
             "صعود به نیمه نهایی",
-            "صعود به نیمه‌نهایی",
             "راهی نیمه نهایی شد",
-            "راهی نیمه‌نهایی شد",
             "semifinal",
             "semi-final",
             "reaches the semifinals",
@@ -228,7 +230,7 @@ SPORT_EVENT_GROUPS = {
     },
 
     "major_victory": {
-        "score": 7,
+        "score": 8,
         "keywords": [
             "قهرمان جهان را شکست داد",
             "قهرمان المپیک را شکست داد",
@@ -236,9 +238,7 @@ SPORT_EVENT_GROUPS = {
             "نفر اول جهان را شکست داد",
             "رنک یک جهان را شکست داد",
             "صدرنشین رده بندی جهانی را شکست داد",
-            "صدرنشین رده‌بندی جهانی را شکست داد",
             "شگفتی ساز شد",
-            "شگفتی‌ساز شد",
             "قهرمان را حذف کرد",
             "حذف قهرمان جهان",
             "حذف قهرمان المپیک",
@@ -249,7 +249,123 @@ SPORT_EVENT_GROUPS = {
             "stuns the champion",
         ],
     },
+
+    "important_victory": {
+        "score": 6,
+        "keywords": [
+            "به پیروزی مهمی رسید",
+            "پیروزی ارزشمند",
+            "برد ارزشمند",
+            "پیروزی تاریخی",
+            "برد تاریخی",
+            "به جمع چهار تیم برتر رسید",
+            "به جمع هشت تیم برتر رسید",
+            "راهی مرحله حذفی شد",
+            "صعود به مرحله حذفی",
+            "حذف از مسابقات",
+            "از دور رقابت ها کنار رفت",
+            "important victory",
+            "historic victory",
+            "historic win",
+            "reaches the knockout stage",
+            "advances to the knockout stage",
+        ],
+    },
 }
+
+
+# ----------------------------------------------------------------------
+# نشانه‌های رشته‌های ورزشی
+# ----------------------------------------------------------------------
+
+SPORT_CONTEXT_KEYWORDS = [
+    "فوتبال",
+    "فوتسال",
+    "بسکتبال",
+    "والیبال",
+    "هندبال",
+    "تنیس",
+    "تنیس روی میز",
+    "بدمینتون",
+    "کشتی",
+    "بوکس",
+    "کاراته",
+    "تکواندو",
+    "جودو",
+    "ووشو",
+    "کونگ فو",
+    "شمشیربازی",
+    "وزنه برداری",
+    "پاورلیفتینگ",
+    "بدنسازی",
+    "دوومیدانی",
+    "دو و میدانی",
+    "شنا",
+    "شیرجه",
+    "واترپلو",
+    "ژیمناستیک",
+    "دوچرخه سواری",
+    "دوچرخه‌سواری",
+    "موتورسواری",
+    "فرمول یک",
+    "فرمول یک",
+    "رالی",
+    "اتومبیلرانی",
+    "شطرنج",
+    "تیراندازی",
+    "تیراندازی با کمان",
+    "قایقرانی",
+    "کانو",
+    "روئینگ",
+    "اسکی",
+    "اسنوبرد",
+    "سنگ نوردی",
+    "صخره نوردی",
+    "گلف",
+    "راگبی",
+    "بیسبال",
+    "سافتبال",
+    "اسکیت",
+    "پاتیناژ",
+    "هاکی",
+    "مبارزه آزاد",
+    "MMA",
+    "UFC",
+    "football",
+    "futsal",
+    "basketball",
+    "volleyball",
+    "handball",
+    "tennis",
+    "table tennis",
+    "badminton",
+    "wrestling",
+    "boxing",
+    "karate",
+    "taekwondo",
+    "judo",
+    "weightlifting",
+    "powerlifting",
+    "athletics",
+    "swimming",
+    "cycling",
+    "motorsport",
+    "formula 1",
+    "formula one",
+    "chess",
+    "shooting",
+    "archery",
+    "rowing",
+    "canoe",
+    "skiing",
+    "snowboarding",
+    "gymnastics",
+    "golf",
+    "rugby",
+    "baseball",
+    "hockey",
+    "mma",
+]
 
 
 # ----------------------------------------------------------------------
@@ -264,9 +380,7 @@ IRAN_SPORT_KEYWORDS = [
     "نمایندگان ایران",
     "ورزشکار ایرانی",
     "ملی پوش ایران",
-    "ملی‌پوش ایران",
     "کشتی گیر ایرانی",
-    "کشتی‌گیر ایرانی",
     "فوتبالیست ایرانی",
     "iran",
     "iranian",
@@ -274,18 +388,16 @@ IRAN_SPORT_KEYWORDS = [
 
 
 # ----------------------------------------------------------------------
-# نرمال‌سازی متن
+# نرمال‌سازی
 # ----------------------------------------------------------------------
 
 def normalize_text(value) -> str:
-    """یکسان‌سازی متن فارسی و انگلیسی برای بررسی کلیدواژه‌ها."""
+    """یکسان‌سازی متن فارسی و انگلیسی."""
 
     if value is None:
         return ""
 
-    text = str(value)
-
-    text = unicodedata.normalize("NFKC", text)
+    text = unicodedata.normalize("NFKC", str(value))
 
     replacements = {
         "ي": "ی",
@@ -301,14 +413,19 @@ def normalize_text(value) -> str:
         "\u200f": " ",
         "\u200e": " ",
         "\ufeff": " ",
+        "ـ": "",
     }
 
     for old, new in replacements.items():
         text = text.replace(old, new)
 
-    text = text.casefold()
+    text = "".join(
+        char
+        for char in text
+        if not unicodedata.category(char).startswith("M")
+    )
 
-    text = re.sub(r"[\u064b-\u065f\u0670]", "", text)
+    text = text.casefold()
     text = re.sub(r"[^\w\s]", " ", text)
     text = re.sub(r"\s+", " ", text)
 
@@ -316,12 +433,7 @@ def normalize_text(value) -> str:
 
 
 def keyword_matches(text: str, keyword: str) -> bool:
-    """
-    بررسی امن کلیدواژه.
-
-    برای عبارت‌های انگلیسی از مرز واژه استفاده می‌شود
-    تا تطبیق‌های ناخواسته کمتر شوند.
-    """
+    """تطبیق کلیدواژه با مرز مناسب."""
 
     normalized_text = normalize_text(text)
     normalized_keyword = normalize_text(keyword)
@@ -329,15 +441,52 @@ def keyword_matches(text: str, keyword: str) -> bool:
     if not normalized_text or not normalized_keyword:
         return False
 
-    if re.search(r"[a-z]", normalized_keyword):
-        pattern = (
-            r"(?<![a-z0-9])"
-            + re.escape(normalized_keyword)
-            + r"(?![a-z0-9])"
-        )
-        return bool(re.search(pattern, normalized_text))
+    # برای فارسی و انگلیسی از مرز واژه استفاده می‌کنیم.
+    pattern = (
+        r"(?<!\w)"
+        + re.escape(normalized_keyword)
+        + r"(?!\w)"
+    )
 
-    return normalized_keyword in normalized_text
+    return bool(re.search(pattern, normalized_text, re.UNICODE))
+
+
+# ----------------------------------------------------------------------
+# جلوگیری از امتیازگیری تکراری
+# ----------------------------------------------------------------------
+
+def _matches_without_overlap(text: str, keywords):
+    """
+    کلیدواژه‌های طولانی‌تر مقدم هستند.
+    عبارت کوتاه‌تر داخل عبارت قبلی دوباره امتیاز نمی‌گیرد.
+    """
+
+    normalized_keywords = sorted(
+        {
+            normalize_text(keyword)
+            for keyword in keywords
+            if normalize_text(keyword)
+        },
+        key=len,
+        reverse=True,
+    )
+
+    matched = []
+
+    for keyword in normalized_keywords:
+        if not keyword_matches(text, keyword):
+            continue
+
+        if any(
+            keyword in existing
+            or existing in keyword
+            for existing in matched
+        ):
+            continue
+
+        matched.append(keyword)
+
+    return matched
 
 
 # ----------------------------------------------------------------------
@@ -345,46 +494,28 @@ def keyword_matches(text: str, keyword: str) -> bool:
 # ----------------------------------------------------------------------
 
 def calculate_event_score(title: str, summary: str) -> int:
-    """
-    محاسبه امتیاز رویداد از کلیدواژه‌های اهمیت.
+    """محاسبه امتیاز عمومی رویداد."""
 
-    کلیدواژه‌های طولانی‌تر بررسی می‌شوند و در صورت هم‌پوشانی،
-    یک عبارت کوتاه‌تر دوباره امتیاز نمی‌گیرد.
-    """
-
-    text = normalize_text(f"{title or ''} {summary or ''}")
+    text = normalize_text(
+        f"{title or ''} {summary or ''}"
+    )
 
     if not text:
         return 0
 
-    matched_phrases = []
-    total_score = 0
-
-    keywords = sorted(
-        KEYWORD_SCORES.items(),
-        key=lambda item: len(normalize_text(item[0])),
-        reverse=True,
+    matched_phrases = _matches_without_overlap(
+        text,
+        KEYWORD_SCORES.keys(),
     )
 
-    for keyword, score in keywords:
-        normalized_keyword = normalize_text(keyword)
+    total_score = 0
 
-        if not normalized_keyword:
-            continue
-
-        if not keyword_matches(text, normalized_keyword):
-            continue
-
-        # جلوگیری از امتیازگیری دوباره برای عبارت‌های هم‌پوشان
-        if any(
-            normalized_keyword in existing
-            or existing in normalized_keyword
-            for existing in matched_phrases
-        ):
-            continue
-
-        matched_phrases.append(normalized_keyword)
-        total_score += int(score)
+    for keyword in matched_phrases:
+        # کلید اصلی ممکن است شکل نرمال‌نشده داشته باشد.
+        for original, score in KEYWORD_SCORES.items():
+            if normalize_text(original) == keyword:
+                total_score += int(score)
+                break
 
     return total_score
 
@@ -395,17 +526,14 @@ def calculate_event_score(title: str, summary: str) -> int:
 
 def calculate_sport_event_score(title: str, summary: str, league=None):
     """
-    محاسبه اهمیت رویدادهای ورزشی.
+    محاسبه اهمیت رویداد ورزشی.
 
-    هر گروه فقط بالاترین امتیاز تطبیق خود را دریافت می‌کند.
-    سپس امتیاز گروه‌ها جمع می‌شود.
-
-    نام لیگ به‌تنهایی برای تشخیص اهمیت کافی نیست؛
-    فقط در کنار یک رویداد مهم می‌تواند امتیاز رقابت را اضافه کند.
+    هر گروه فقط یک بار امتیاز می‌گیرد.
+    نام لیگ و رشته ورزشی به‌تنهایی رویداد مهم نیستند.
     """
 
     text = normalize_text(
-        f"{title or ''} {summary or ''} {league or ''}"
+        f"{title or ''} {summary or ''}"
     )
 
     if not text:
@@ -415,25 +543,32 @@ def calculate_sport_event_score(title: str, summary: str, league=None):
     matched_groups = []
 
     for group_name, config in SPORT_EVENT_GROUPS.items():
-        group_score = 0
-        group_matched = False
-
-        for keyword in config["keywords"]:
-            if keyword_matches(text, keyword):
-                group_score = max(
-                    group_score,
-                    int(config["score"]),
-                )
-                group_matched = True
-
-        if group_matched:
-            total_score += group_score
+        if any(
+            keyword_matches(text, keyword)
+            for keyword in config["keywords"]
+        ):
+            total_score += int(config["score"])
             matched_groups.append(group_name)
 
-    total_score = min(total_score, MAX_SPORT_EVENT_SCORE)
+    total_score = min(
+        total_score,
+        MAX_SPORT_EVENT_SCORE,
+    )
 
-    # اشاره به ایران فقط در صورتی امتیاز می‌گیرد که
-    # متن قبلاً یک رویداد مهم ورزشی داشته باشد.
+    # رشته ورزشی یا لیگ به‌تنهایی امتیاز ایجاد نمی‌کند.
+    # فقط برای ثبت زمینه و تشخیص بهتر استفاده می‌شود.
+    sport_context = any(
+        keyword_matches(text, keyword)
+        for keyword in SPORT_CONTEXT_KEYWORDS
+    )
+
+    if league:
+        sport_context = sport_context or bool(
+            normalize_text(league)
+        )
+
+    # امتیاز ایران فقط وقتی اضافه می‌شود که رویداد ورزشی
+    # واقعاً مهم باشد؛ نه صرفاً خبر یک ورزشکار ایرانی.
     iran_context = any(
         keyword_matches(text, keyword)
         for keyword in IRAN_SPORT_KEYWORDS
@@ -441,10 +576,13 @@ def calculate_sport_event_score(title: str, summary: str, league=None):
 
     if total_score > 0 and iran_context:
         total_score = min(
-            total_score + 4,
+            total_score + 2,
             MAX_SPORT_EVENT_SCORE,
         )
         matched_groups.append("iran_context")
+
+    if sport_context:
+        matched_groups.append("sport_context")
 
     return total_score, matched_groups
 
@@ -473,7 +611,7 @@ def calculate_category_bonus(category: str) -> int:
 def calculate_source_bonus(news, category: str):
     """
     اعتبار منبع فقط در دسته‌های مجاز اثر دارد.
-    ورزش از این امتیاز مستقل است.
+    خبر ورزشی از امتیاز منبع برای Breaking استفاده نمی‌کند.
     """
 
     if category not in SOURCE_BONUS_CATEGORIES:
@@ -488,8 +626,10 @@ def calculate_source_bonus(news, category: str):
             default=DEFAULT_SOURCE_SCORE,
         )
         source_score = int(source_score)
+
     except (TypeError, ValueError, AttributeError):
         source_score = DEFAULT_SOURCE_SCORE
+
     except Exception:
         source_score = DEFAULT_SOURCE_SCORE
 
@@ -510,24 +650,40 @@ class ImportanceScorer:
     """محاسبه اهمیت خبر و تشخیص خبر فوری."""
 
     async def process(self, news: RawNews) -> RawNews:
+
         title = getattr(news, "title", "") or ""
         summary = getattr(news, "summary", "") or ""
 
-        category = getattr(news, "category", None) or "general"
+        category = (
+            getattr(news, "category", None)
+            or "general"
+        )
 
+        sport = getattr(news, "sport", None)
+
+        is_sport_news = (
+            category == "sport"
+            or bool(sport)
+        )
+
+        # --------------------------------------------------------------
         # 1. امتیاز رویداد عمومی
+        # --------------------------------------------------------------
+
         event_score = calculate_event_score(
             title=title,
             summary=summary,
         )
 
-        # 2. امتیاز رویداد ورزشی
+        # --------------------------------------------------------------
+        # 2. امتیاز اختصاصی رویداد ورزشی
+        # --------------------------------------------------------------
+
         sport_event_score = 0
         sport_event_groups = []
 
-        sport = getattr(news, "sport", None)
+        if is_sport_news:
 
-        if category == "sport" or sport:
             league = getattr(news, "league", None)
 
             sport_event_score, sport_event_groups = (
@@ -538,31 +694,45 @@ class ImportanceScorer:
                 )
             )
 
-        # 3. جلوگیری از دوباره‌شماری کلیدواژه‌های عمومی
-        # در خبرهای ورزشی، امتیاز اختصاصی رویداد ورزشی
-        # جایگزین امتیاز عمومی می‌شود.
-        if category == "sport" or sport:
+            # جلوگیری از دوباره‌شماری:
+            # امتیاز ورزشی جایگزین امتیاز عمومی می‌شود.
             event_score = sport_event_score
 
-        # 4. امتیاز پایه دسته
-        category_bonus = calculate_category_bonus(category)
+        # --------------------------------------------------------------
+        # 3. امتیاز دسته
+        # --------------------------------------------------------------
 
-        # 5. امتیاز منبع
+        category_bonus = calculate_category_bonus(
+            category
+        )
+
+        # --------------------------------------------------------------
+        # 4. امتیاز منبع
+        # --------------------------------------------------------------
+
         source_score, source_bonus = calculate_source_bonus(
             news,
             category,
         )
 
-        # 6. امتیاز نهایی
+        # --------------------------------------------------------------
+        # 5. امتیاز نهایی
+        # --------------------------------------------------------------
+
         importance_score = (
             event_score
             + category_bonus
             + source_bonus
         )
 
-        is_breaking = importance_score >= BREAKING_THRESHOLD
+        is_breaking = (
+            importance_score >= BREAKING_THRESHOLD
+        )
 
-        # 7. ذخیره نتایج
+        # --------------------------------------------------------------
+        # 6. ذخیره نتایج
+        # --------------------------------------------------------------
+
         news.importance_score = importance_score
         news.is_breaking = is_breaking
         news.source_score = source_score
@@ -570,7 +740,9 @@ class ImportanceScorer:
         logger.info(
             "IMPORTANCE | "
             f"category={category} | "
+            f"sport={sport} | "
             f"event={event_score} | "
+            f"sport_event={sport_event_score} | "
             f"sport_groups={sport_event_groups} | "
             f"category_bonus={category_bonus} | "
             f"source_score={source_score} | "
