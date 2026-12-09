@@ -5,13 +5,14 @@ Category Detector
 تشخیص دسته اصلی خبرهای KhabarF24.
 
 دسته‌ها:
-politics, economy, technology, health, weather, iran, sport
+politics, economy, technology, health, weather, gaming, iran, sport
 
 اصول:
 - متن خبر معیار اصلی تشخیص دسته است.
 - source_category_hint به‌تنهایی دسته ایجاد نمی‌کند.
 - ایران یک زمینه جغرافیایی است و نباید موضوع اصلی خبر را بپوشاند.
 - تشخیص رشته ورزشی بر عهده SportDetector است.
+- اخبار صنعت بازی باید از اخبار عمومی فناوری تفکیک شوند.
 """
 
 import re
@@ -27,14 +28,18 @@ from app.utils.text_matching import keyword_in_text
 MIN_CATEGORY_SCORE = 2
 MAX_CATEGORY_SCORE = 20
 
+# ترتیب در تساوی امتیازها استفاده می‌شود.
+# gaming قبل از technology قرار گرفته تا در خبرهای
+# تخصصی صنعت بازی، دسته بازی اولویت داشته باشد.
 CATEGORY_PRIORITY = (
     "politics",
     "economy",
-    "technology",
     "health",
     "weather",
-    "iran",
+    "gaming",
+    "technology",
     "sport",
+    "iran",
 )
 
 # دسته‌های موضوعی که در صورت وجود شواهد معتبر،
@@ -45,6 +50,7 @@ SUBJECT_CATEGORIES = {
     "technology",
     "health",
     "weather",
+    "gaming",
     "sport",
 }
 
@@ -172,11 +178,7 @@ def normalize_text(value) -> str:
 
 
 def normalized_keyword_match(keyword: str, text: str) -> bool:
-    """
-    تطبیق کلیدواژه پس از نرمال‌سازی.
-
-    از تابع پروژه برای حفظ رفتار مرز کلمات استفاده می‌شود.
-    """
+    """تطبیق کلیدواژه پس از نرمال‌سازی."""
 
     normalized_keyword = normalize_text(keyword)
     normalized_text = normalize_text(text)
@@ -202,11 +204,11 @@ def normalize_source_hints(value) -> set:
         items = [value]
 
     elif isinstance(value, dict):
-        items = []
-
-        for key, enabled in value.items():
-            if enabled:
-                items.append(key)
+        items = [
+            key
+            for key, enabled in value.items()
+            if enabled
+        ]
 
     elif isinstance(value, (list, tuple, set)):
         items = list(value)
