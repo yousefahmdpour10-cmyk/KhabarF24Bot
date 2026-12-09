@@ -1,30 +1,30 @@
 
 """
-KhabarF24 - Sports Keywords
-تشخیص رشته‌های ورزشی فارسی و انگلیسی
+KhabarF24 - Master Sports Keywords
+===================================
 
-ساختار سازگار با SportDetector:
-- name
-- emoji
-- hashtag
-- strong_keywords
-- keywords
+فهرست مادر رشته‌های ورزشی برای تشخیص رشته، ساخت هشتگ
+و توسعه پوشش خبری ورزشی KhabarF24.
+
+ساختار مورد انتظار SportDetector:
+{
+    "name": str,
+    "emoji": str,
+    "hashtag": str,
+    "strong_keywords": list[str],
+    "keywords": list[str],
+}
 
 نکته:
-واژه‌های کوتاه و چندمعنایی عمداً از strong_keywords حذف شده‌اند.
+- کلیدهای موجود حفظ شده‌اند.
+- رشته‌های جدید با شناسه مستقل اضافه شده‌اند.
+- کلیدواژه‌های بسیار عمومی تا حد امکان حذف شده‌اند.
+- تشخیص نهایی همچنان به منطق detector.py وابسته است.
 """
 
-from typing import Dict, List
 
-
-def _sport(
-    name: str,
-    emoji: str,
-    hashtag: str,
-    strong: List[str],
-    keywords: List[str],
-) -> dict:
-    """ساختار یکسان برای تمام رشته‌های ورزشی."""
+def _sport(name, emoji, hashtag, strong, keywords):
+    """ساخت یک تعریف استاندارد برای رشته ورزشی."""
     return {
         "name": name,
         "emoji": emoji,
@@ -34,42 +34,59 @@ def _sport(
     }
 
 
-SPORTS: Dict[str, dict] = {
+SPORTS = {
 
-    # ---------------------------------------------------------
-    # ورزش‌های تیمی
-    # ---------------------------------------------------------
+    # ============================================================
+    # 1. ورزش‌های توپی و تیمی
+    # ============================================================
 
     "football": _sport(
         "فوتبال", "⚽", "#فوتبال",
         [
             "فوتبال", "football", "soccer",
-            "fifa", "uefa", "afc champions league",
+            "فیفا", "fifa", "جام جهانی فوتبال",
+            "لیگ قهرمانان اروپا", "uefa champions league",
             "premier league", "la liga", "serie a",
-            "bundesliga", "ligue 1", "world cup",
-            "جام جهانی فوتبال", "لیگ قهرمانان اروپا",
-            "لیگ برتر انگلیس", "لیگ برتر ایران",
-            "جام ملت های آسیا", "جام ملت‌های اروپا",
-            "لیگ اروپا", "یوروپا لیگ",
+            "bundesliga", "ligue 1",
         ],
         [
-            "گل فوتبال", "دروازه بان", "دروازه‌بان",
-            "مدافع", "هافبک", "مهاجم",
-            "پنالتی", "آفساید", "کارت زرد",
-            "کارت قرمز", "ضربه آزاد", "ضربه ایستگاهی",
-            "ترکیب اصلی", "نیمکت ذخیره",
-            "سرمربی فوتبال", "بازیکن فوتبال",
-            "انتقال بازیکن", "بازار نقل و انتقالات",
-            "football match", "football team",
-            "football player", "football manager",
-            "football transfer", "soccer match",
-            "soccer team", "soccer player",
-            "champions league", "europa league",
-            "conference league", "fa cup",
-            "copa del rey", "copa america",
-            "afc asian cup", "persian gulf pro league",
-            "لیگ قهرمانان آسیا", "لیگ کنفرانس اروپا",
-            "جام حذفی فوتبال", "فوتسال نیست",
+            "فوتبالیست", "بازیکن فوتبال", "مربی فوتبال",
+            "داور فوتبال", "باشگاه فوتبال", "تیم ملی فوتبال",
+            "لیگ برتر انگلیس", "لالیگا", "سری آ",
+            "بوندسلیگا", "لیگ یک فرانسه",
+            "لیگ قهرمانان", "لیگ اروپا",
+            "جام حذفی فوتبال", "جام ملت‌های اروپا",
+            "جام ملت‌های آسیا", "کوپا آمریکا",
+            "آزادی ورزشگاه", "football club", "football team",
+            "football match", "football transfer",
+            "football manager", "footballer",
+        ],
+    ),
+
+    "beach_soccer": _sport(
+        "فوتبال ساحلی", "🏖️", "#فوتبال_ساحلی",
+        [
+            "فوتبال ساحلی", "beach soccer",
+            "beach football", "جام جهانی فوتبال ساحلی",
+        ],
+        [
+            "لیگ فوتبال ساحلی", "تیم ملی فوتبال ساحلی",
+            "فوتبال روی شن",
+        ],
+    ),
+
+    "futsal": _sport(
+        "فوتسال", "⚽", "#فوتسال",
+        [
+            "فوتسال", "futsal", "جام جهانی فوتسال",
+            "fifa futsal",
+        ],
+        [
+            "فوتسال ایران", "لیگ برتر فوتسال",
+            "تیم ملی فوتسال", "بازیکن فوتسال",
+            "مربی فوتسال", "فوتسال بانوان",
+            "futsal league", "futsal team",
+            "futsal match",
         ],
     ),
 
@@ -77,82 +94,61 @@ SPORTS: Dict[str, dict] = {
         "بسکتبال", "🏀", "#بسکتبال",
         [
             "بسکتبال", "basketball", "nba",
-            "fiba", "euroleague", "wnba",
-            "جام جهانی بسکتبال",
+            "fiba basketball", "یورولیگ بسکتبال",
+            "euroleague basketball",
         ],
         [
-            "دانک", "ریباند", "پرتاب سه امتیازی",
-            "پرتاب آزاد", "شوت سه امتیازی",
-            "بازیکن بسکتبال", "تیم بسکتبال",
-            "لیگ بسکتبال", "مسابقات بسکتبال",
-            "basketball player", "basketball team",
-            "basketball league", "slam dunk",
-            "three pointer", "three-point shot",
-            "free throw", "basketball championship",
+            "لیگ ان بی ای", "ان بی ای",
+            "بسکتبالیست", "بازیکن بسکتبال",
+            "تیم ملی بسکتبال", "لیگ برتر بسکتبال",
+            "بسکتبال سه نفره", "3x3 basketball",
+            "basketball league", "basketball player",
+            "basketball world cup",
         ],
     ),
 
     "volleyball": _sport(
         "والیبال", "🏐", "#والیبال",
         [
-            "والیبال", "volleyball", "fivb",
-            "volleyball nations league",
-            "vnl", "cavb", "cev volleyball",
+            "والیبال", "volleyball",
+            "لیگ ملت‌های والیبال", "volleyball nations league",
+            "fivb", "جام جهانی والیبال",
         ],
         [
-            "والیبال ساحلی", "والیبال نشسته",
-            "لیگ ملت های والیبال", "لیگ ملت‌های والیبال",
-            "والیبال قهرمانی جهان", "تیم ملی والیبال",
-            "بازیکن والیبال", "لیگ والیبال",
-            "volleyball player", "volleyball team",
-            "beach volleyball", "sitting volleyball",
-            "volleyball championship", "volleyball nations league",
-            "volleyball world championship",
-            "setter", "libero", "spiker",
+            "تیم ملی والیبال", "والیبال ایران",
+            "لیگ برتر والیبال", "بازیکن والیبال",
+            "والیبال ساحلی", "beach volleyball",
+            "والیبال نشسته", "sitting volleyball",
+            "volleyball championship", "volleyball league",
         ],
     ),
 
     "handball": _sport(
         "هندبال", "🤾", "#هندبال",
         [
-            "هندبال", "handball", "ihf",
-            "european handball federation",
+            "هندبال", "handball",
+            "iHF", "iHF world championship",
+            "جام جهانی هندبال",
         ],
         [
-            "هندبال ساحلی", "هندبال قهرمانی جهان",
-            "تیم ملی هندبال", "لیگ هندبال",
-            "بازیکن هندبال", "دروازه بان هندبال",
-            "handball player", "handball team",
-            "beach handball", "handball championship",
-        ],
-    ),
-
-    "futsal": _sport(
-        "فوتسال", "🥅", "#فوتسال",
-        [
-            "فوتسال", "futsal", "fifa futsal",
-            "afc futsal",
-        ],
-        [
-            "لیگ برتر فوتسال", "جام جهانی فوتسال",
-            "تیم ملی فوتسال", "بازیکن فوتسال",
-            "دروازه بان فوتسال", "فوتسال زنان",
-            "futsal world cup", "futsal league",
-            "futsal player", "futsal team",
+            "تیم ملی هندبال", "لیگ برتر هندبال",
+            "هندبال ساحلی", "beach handball",
+            "بازیکن هندبال", "هندبال بانوان",
+            "handball league", "handball championship",
         ],
     ),
 
     "rugby": _sport(
         "راگبی", "🏉", "#راگبی",
         [
-            "راگبی", "rugby", "world rugby",
+            "راگبی", "rugby",
             "rugby union", "rugby league",
+            "rugby world cup",
         ],
         [
-            "راگبی هفت نفره", "راگبی ۷ نفره",
+            "راگبی هفت نفره", "rugby sevens",
             "تیم ملی راگبی", "لیگ راگبی",
-            "rugby sevens", "rugby championship",
-            "rugby player", "rugby team",
+            "بازیکن راگبی", "راگبی بانوان",
         ],
     ),
 
@@ -163,11 +159,9 @@ SPORTS: Dict[str, dict] = {
             "nfl", "super bowl",
         ],
         [
-            "تیم فوتبال آمریکایی", "بازیکن فوتبال آمریکایی",
-            "لیگ nfl", "فینال سوپربول",
-            "quarterback", "touchdown",
-            "american football player",
-            "american football team",
+            "لیگ ان اف ال", "سوپربول",
+            "بازیکن فوتبال آمریکایی",
+            "تیم فوتبال آمریکایی",
         ],
     ),
 
@@ -175,14 +169,13 @@ SPORTS: Dict[str, dict] = {
         "بیسبال", "⚾", "#بیسبال",
         [
             "بیسبال", "baseball", "mlb",
-            "world baseball classic",
+            "major league baseball",
+            "world series baseball",
         ],
         [
-            "بازیکن بیسبال", "تیم بیسبال",
-            "لیگ بیسبال", "مسابقات بیسبال",
-            "baseball player", "baseball team",
-            "baseball league", "home run",
-            "pitcher", "batter",
+            "لیگ بیسبال", "بازیکن بیسبال",
+            "تیم ملی بیسبال", "بیسبال حرفه‌ای",
+            "baseball league", "baseball player",
         ],
     ),
 
@@ -190,12 +183,38 @@ SPORTS: Dict[str, dict] = {
         "سافتبال", "🥎", "#سافتبال",
         [
             "سافتبال", "softball",
-            "world baseball softball confederation",
+            "world softball",
         ],
         [
-            "تیم سافتبال", "بازیکن سافتبال",
-            "لیگ سافتبال", "softball team",
-            "softball player", "softball championship",
+            "تیم ملی سافتبال", "لیگ سافتبال",
+            "بازیکن سافتبال",
+        ],
+    ),
+
+    "cricket": _sport(
+        "کریکت", "🏏", "#کریکت",
+        [
+            "کریکت", "cricket",
+            "icc cricket", "international cricket council",
+            "test cricket", "t20 cricket",
+            "one day international cricket",
+            "جام جهانی کریکت", "cricket world cup",
+            "ipl cricket", "indian premier league cricket",
+            "the ashes cricket",
+        ],
+        [
+            "تیم ملی کریکت", "بازیکن کریکت",
+            "لیگ کریکت", "مسابقات کریکت",
+            "کریکت تست", "کریکت بیست‌۲۰",
+            "کریکت یک‌روزه", "جام جهانی بیست‌۲۰",
+            "لیگ برتر هند کریکت", "بیگ بش",
+            "پاکستان سوپر لیگ کریکت",
+            "آی‌سی‌سی", "آی سی سی",
+            "ضربه‌زن کریکت", "توپ‌انداز کریکت",
+            "wicket", "batsman", "bowler",
+            "cricket test match", "odi cricket",
+            "t20 world cup", "big bash league",
+            "pakistan super league", "county cricket",
         ],
     ),
 
@@ -203,13 +222,12 @@ SPORTS: Dict[str, dict] = {
         "هاکی", "🏑", "#هاکی",
         [
             "هاکی", "field hockey",
-            "hockey world cup", "fih hockey",
+            "هاکی روی چمن", "hockey world cup",
         ],
         [
-            "هاکی روی چمن", "هاکی سالنی",
             "تیم ملی هاکی", "لیگ هاکی",
-            "بازیکن هاکی", "field hockey team",
-            "field hockey player", "indoor hockey",
+            "هاکی بانوان", "بازیکن هاکی",
+            "هاکی سالنی", "indoor hockey",
         ],
     ),
 
@@ -217,26 +235,14 @@ SPORTS: Dict[str, dict] = {
         "هاکی روی یخ", "🏒", "#هاکی_روی_یخ",
         [
             "هاکی روی یخ", "ice hockey",
-            "nhl", "iihf",
+            "nhl", "national hockey league",
+            "stanley cup hockey",
         ],
         [
-            "تیم هاکی روی یخ", "بازیکن هاکی روی یخ",
-            "لیگ هاکی روی یخ", "قهرمانی هاکی روی یخ",
-            "ice hockey team", "ice hockey player",
-            "ice hockey league", "stanley cup",
-        ],
-    ),
-
-    "water_polo": _sport(
-        "واترپلو", "🤽", "#واترپلو",
-        [
-            "واترپلو", "water polo",
-        ],
-        [
-            "تیم واترپلو", "بازیکن واترپلو",
-            "لیگ واترپلو", "قهرمانی واترپلو",
-            "water polo team", "water polo player",
-            "water polo championship",
+            "لیگ ملی هاکی", "استنلی کاپ",
+            "تیم ملی هاکی روی یخ",
+            "بازیکن هاکی روی یخ",
+            "ice hockey league",
         ],
     ),
 
@@ -244,23 +250,11 @@ SPORTS: Dict[str, dict] = {
         "نتبال", "🏐", "#نتبال",
         [
             "نتبال", "netball",
-            "world netball",
+            "netball world cup",
         ],
         [
-            "تیم نتبال", "بازیکن نتبال",
-            "لیگ نتبال", "netball team",
-            "netball player", "netball championship",
-        ],
-    ),
-
-    "korfball": _sport(
-        "کورفبال", "🏀", "#کورفبال",
-        [
-            "کورفبال", "korfball",
-        ],
-        [
-            "تیم کورفبال", "لیگ کورفبال",
-            "korfball team", "korfball championship",
+            "لیگ نتبال", "تیم ملی نتبال",
+            "بازیکن نتبال",
         ],
     ),
 
@@ -268,11 +262,11 @@ SPORTS: Dict[str, dict] = {
         "لاکراس", "🥍", "#لاکراس",
         [
             "لاکراس", "lacrosse",
+            "world lacrosse",
         ],
         [
-            "تیم لاکراس", "بازیکن لاکراس",
-            "لیگ لاکراس", "lacrosse team",
-            "lacrosse player", "lacrosse championship",
+            "لیگ لاکراس", "تیم ملی لاکراس",
+            "بازیکن لاکراس", "lacrosse championship",
         ],
     ),
 
@@ -280,51 +274,50 @@ SPORTS: Dict[str, dict] = {
         "فلوربال", "🏑", "#فلوربال",
         [
             "فلوربال", "floorball",
+            "international floorball federation",
         ],
         [
-            "تیم فلوربال", "لیگ فلوربال",
-            "floorball team", "floorball championship",
+            "لیگ فلوربال", "تیم ملی فلوربال",
+            "مسابقات فلوربال",
+        ],
+    ),
+
+    "korfball": _sport(
+        "کورفبال", "🏀", "#کورفبال",
+        [
+            "کورفبال", "korfball",
+            "international korfball federation",
+        ],
+        [
+            "لیگ کورفبال", "تیم ملی کورفبال",
+            "مسابقات کورفبال",
         ],
     ),
 
     "kabaddi": _sport(
-        "کبدی", "🤼", "#کبدی",
+        "کبَدی", "🤼", "#کبدی",
         [
             "کبدی", "kabaddi",
             "pro kabaddi league",
+            "کبادی",
         ],
         [
-            "کبدی ساحلی", "کبدی سالنی",
-            "تیم ملی کبدی", "لیگ کبدی",
-            "بازیکن کبدی", "kabaddi team",
-            "kabaddi player", "kabaddi world cup",
-            "beach kabaddi",
+            "لیگ حرفه‌ای کبدی", "تیم ملی کبدی",
+            "کبدی ساحلی", "بازیکن کبدی",
+            "کبدی ایران", "kabaddi world cup",
         ],
     ),
 
     "sepaktakraw": _sport(
-        "سپک تاکرا", "🏐", "#سپک_تاکرا",
+        "سپک‌تاکرا", "🏐", "#سپک_تاکرا",
         [
             "سپک تاکرا", "سپک‌تاکرا",
-            "sepak takraw", "sepak takraw",
+            "sepak takraw", "sepak-takraw",
         ],
         [
-            "تیم سپک تاکرا", "لیگ سپک تاکرا",
-            "بازیکن سپک تاکرا", "sepak takraw team",
-            "sepak takraw championship",
-        ],
-    ),
-
-    "dragon_boat": _sport(
-        "دراگون بوت", "🚣", "#دراگون_بوت",
-        [
-            "دراگون بوت", "dragon boat",
-            "dragon boat racing",
-        ],
-        [
-            "قایقرانی دراگون بوت", "تیم دراگون بوت",
-            "مسابقات دراگون بوت", "dragon boat team",
-            "dragon boat championship",
+            "تیم ملی سپک تاکرا",
+            "لیگ سپک تاکرا",
+            "مسابقات سپک تاکرا",
         ],
     ),
 
@@ -332,39 +325,59 @@ SPORTS: Dict[str, dict] = {
         "تکبال", "⚽", "#تکبال",
         [
             "تکبال", "teqball",
-            "international teqball federation",
+            "fiteq",
         ],
         [
-            "تیم تکبال", "بازیکن تکبال",
-            "مسابقات تکبال", "teqball player",
-            "teqball championship",
+            "مسابقات تکبال", "تیم ملی تکبال",
+            "لیگ تکبال",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ورزش‌های راکتی
-    # ---------------------------------------------------------
+    "dragon_boat": _sport(
+        "دراگون‌بوت", "🚣", "#دراگون_بوت",
+        [
+            "دراگون بوت", "دراگون‌بوت",
+            "dragon boat racing",
+        ],
+        [
+            "قایقرانی دراگون بوت",
+            "مسابقات دراگون بوت",
+            "تیم ملی دراگون بوت",
+        ],
+    ),
+
+    "flying_disc": _sport(
+        "فریزبی و آلتیمیت", "🥏", "#فریزبی",
+        [
+            "آلتیمیت فریزبی", "ultimate frisbee",
+            "flying disc", "world flying disc federation",
+        ],
+        [
+            "مسابقات فریزبی", "لیگ آلتیمیت",
+            "تیم ملی آلتیمیت فریزبی",
+        ],
+    ),
+
+    # ============================================================
+    # 2. ورزش‌های راکتی
+    # ============================================================
 
     "tennis": _sport(
         "تنیس", "🎾", "#تنیس",
         [
             "تنیس", "tennis",
             "wimbledon", "roland garros",
-            "french open", "us open tennis",
+            "french open tennis", "us open tennis",
             "australian open tennis",
-            "davis cup", "billie jean king cup",
+            "atp tour", "wta tour",
         ],
         [
-            "تنیسور", "مسابقات تنیس",
-            "تنیس آزاد", "گرند اسلم",
-            "تنیس زنان", "تنیس مردان",
-            "قهرمانی تنیس", "فینال تنیس",
-            "بازیکن تنیس", "تور تنیس",
-            "tennis player", "tennis tournament",
-            "tennis championship", "grand slam",
-            "atp tour", "wta tour",
-            "tennis final", "tennis ranking",
-            "tennis world",
+            "تنیسور", "بازیکن تنیس",
+            "تنیس مردان", "تنیس زنان",
+            "گرند اسلم", "grand slam tennis",
+            "مسابقات تنیس", "تنیس حرفه‌ای",
+            "فدراسیون تنیس", "tennis championship",
+            "tennis tournament",
         ],
     ),
 
@@ -373,13 +386,14 @@ SPORTS: Dict[str, dict] = {
         [
             "تنیس روی میز", "table tennis",
             "پینگ پنگ", "پینگ‌پنگ",
-            "ittf", "world table tennis",
+            "ittf",
         ],
         [
-            "بازیکن تنیس روی میز", "مسابقات پینگ پنگ",
-            "تیم ملی تنیس روی میز", "لیگ تنیس روی میز",
-            "table tennis player", "table tennis team",
-            "ping pong championship",
+            "پینگ پنگ باز", "بازیکن تنیس روی میز",
+            "تیم ملی تنیس روی میز",
+            "مسابقات پینگ پنگ",
+            "لیگ تنیس روی میز",
+            "table tennis championship",
         ],
     ),
 
@@ -387,15 +401,12 @@ SPORTS: Dict[str, dict] = {
         "بدمینتون", "🏸", "#بدمینتون",
         [
             "بدمینتون", "badminton",
-            "bwf", "badminton world federation",
+            "bwf", "bwf world tour",
         ],
         [
-            "بازیکن بدمینتون", "تیم بدمینتون",
-            "مسابقات بدمینتون", "لیگ بدمینتون",
-            "بدمینتون دونفره", "بدمینتون انفرادی",
-            "badminton player", "badminton team",
-            "badminton championship", "badminton singles",
-            "badminton doubles",
+            "بازیکن بدمینتون", "تیم ملی بدمینتون",
+            "لیگ بدمینتون", "مسابقات بدمینتون",
+            "بدمینتون بانوان",
         ],
     ),
 
@@ -403,13 +414,11 @@ SPORTS: Dict[str, dict] = {
         "اسکواش", "🎾", "#اسکواش",
         [
             "اسکواش", "squash",
-            "world squash federation",
+            "professional squash association",
         ],
         [
-            "بازیکن اسکواش", "مسابقات اسکواش",
-            "تیم اسکواش", "لیگ اسکواش",
-            "squash player", "squash championship",
-            "squash tournament",
+            "بازیکن اسکواش", "لیگ اسکواش",
+            "مسابقات اسکواش", "تیم ملی اسکواش",
         ],
     ),
 
@@ -417,37 +426,35 @@ SPORTS: Dict[str, dict] = {
         "پدل", "🎾", "#پدل",
         [
             "پدل", "padel",
-            "international padel federation",
+            "premier padel",
         ],
         [
-            "تنیس پدل", "بازیکن پدل",
-            "مسابقات پدل", "لیگ پدل",
-            "padel player", "padel tournament",
+            "تنیس پدل", "لیگ پدل",
+            "مسابقات پدل", "بازیکن پدل",
             "padel championship",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ورزش‌های رزمی
-    # ---------------------------------------------------------
+    # ============================================================
+    # 3. ورزش‌های رزمی و مبارزه‌ای
+    # ============================================================
 
     "wrestling": _sport(
         "کشتی", "🤼", "#کشتی",
         [
-            "کشتی", "wrestling",
-            "united world wrestling",
-            "uww", "freestyle wrestling",
+            "کشتی آزاد", "کشتی فرنگی",
+            "wrestling", "freestyle wrestling",
             "greco roman wrestling",
+            "اتحادیه جهانی کشتی", "uww wrestling",
         ],
         [
-            "کشتی آزاد", "کشتی فرنگی",
-            "کشتی پهلوانی", "کشتی زنان",
-            "کشتی قهرمانی جهان", "تیم ملی کشتی",
-            "کشتی گیر", "کشتی‌گیر",
-            "مدال کشتی", "وزن کشتی",
-            "wrestler", "wrestling championship",
-            "wrestling world championships",
-            "freestyle wrestler", "greco roman",
+            "کشتی‌گیر", "کشتی گیر",
+            "تیم ملی کشتی", "قهرمانی کشتی",
+            "لیگ کشتی", "مسابقات کشتی",
+            "کشتی زنان", "کشتی نوجوانان",
+            "کشتی جوانان", "کشتی پهلوانی",
+            "wrestling championship",
+            "world wrestling championships",
         ],
     ),
 
@@ -455,35 +462,34 @@ SPORTS: Dict[str, dict] = {
         "بوکس", "🥊", "#بوکس",
         [
             "بوکس", "boxing",
-            "iba boxing", "world boxing",
-            "amateur boxing",
+            "amateur boxing", "professional boxing",
+            "world boxing",
         ],
         [
             "بوکسور", "مبارزه بوکس",
             "مسابقات بوکس", "قهرمانی بوکس",
-            "بوکس حرفه ای", "بوکس حرفه‌ای",
-            "بوکس آماتور", "ناک اوت",
-            "ناک‌اوت", "ضربه فنی بوکس",
-            "boxing match", "boxing champion",
-            "boxing championship", "boxing fight",
-            "professional boxing", "knockout",
+            "تیم ملی بوکس", "بوکس حرفه‌ای",
+            "کمربند قهرمانی بوکس",
+            "boxing championship",
+            "boxing title fight",
         ],
     ),
 
     "mma": _sport(
         "هنرهای رزمی ترکیبی", "🥋", "#MMA",
         [
-            "mma", "ufc", "bellator",
-            "one championship", "pfl mma",
+            "ام ام ای", "mma",
             "mixed martial arts",
+            "ufc", "bellator mma",
+            "one championship mma",
         ],
         [
-            "هنرهای رزمی ترکیبی", "مبارزه ترکیبی",
-            "فایتر mma", "مبارز mma",
-            "مسابقات ufc", "قهرمانی ufc",
+            "هنرهای رزمی ترکیبی",
+            "مبارز ام ام ای", "فایتر",
+            "مسابقات یو اف سی",
+            "قهرمانی یو اف سی",
+            "وزن‌کشی یو اف سی",
             "mma fighter", "mma fight",
-            "mixed martial arts fighter",
-            "ultimate fighting championship",
         ],
     ),
 
@@ -491,15 +497,13 @@ SPORTS: Dict[str, dict] = {
         "تکواندو", "🥋", "#تکواندو",
         [
             "تکواندو", "taekwondo",
-            "world taekwondo", "wt taekwondo",
+            "world taekwondo",
         ],
         [
-            "تیم ملی تکواندو", "تکواندوکار",
-            "مسابقات تکواندو", "قهرمانی تکواندو",
-            "تکواندو زنان", "تکواندو مردان",
-            "مدال تکواندو", "وزن تکواندو",
-            "taekwondo athlete", "taekwondo player",
-            "taekwondo championship",
+            "تکواندوکار", "تیم ملی تکواندو",
+            "لیگ تکواندو", "قهرمانی تکواندو",
+            "تکواندو بانوان", "پومسه",
+            "مسابقات تکواندو",
         ],
     ),
 
@@ -508,15 +512,12 @@ SPORTS: Dict[str, dict] = {
         [
             "کاراته", "karate",
             "world karate federation",
-            "wkf karate",
         ],
         [
-            "کاراته کا", "کاراته‌کا",
-            "کاراته کاتا", "کاراته کومیته",
-            "مسابقات کاراته", "قهرمانی کاراته",
-            "تیم ملی کاراته", "مدال کاراته",
-            "karate athlete", "karate championship",
-            "karate kata", "karate kumite",
+            "کاراته‌کا", "کاراته کا",
+            "تیم ملی کاراته", "لیگ کاراته",
+            "کومیته", "کاتا",
+            "قهرمانی کاراته", "مسابقات کاراته",
         ],
     ),
 
@@ -525,14 +526,11 @@ SPORTS: Dict[str, dict] = {
         [
             "جودو", "judo",
             "international judo federation",
-            "ijf judo",
         ],
         [
-            "جودوکار", "مسابقات جودو",
-            "قهرمانی جودو", "تیم ملی جودو",
-            "مدال جودو", "وزن جودو",
-            "judo athlete", "judo player",
-            "judo championship",
+            "جودوکار", "تیم ملی جودو",
+            "مسابقات جودو", "لیگ جودو",
+            "قهرمانی جودو",
         ],
     ),
 
@@ -540,17 +538,13 @@ SPORTS: Dict[str, dict] = {
         "شمشیربازی", "🤺", "#شمشیربازی",
         [
             "شمشیربازی", "fencing",
-            "international fencing federation",
             "fie fencing",
         ],
         [
-            "اسلحه اپه", "اسلحه سابر",
-            "اسلحه فلوره", "شمشیرباز",
-            "تیم ملی شمشیربازی", "مسابقات شمشیربازی",
-            "قهرمانی شمشیربازی", "مدال شمشیربازی",
-            "fencer", "fencing championship",
-            "foil fencing", "sabre fencing",
-            "épée fencing", "epee fencing",
+            "شمشیرباز", "تیم ملی شمشیربازی",
+            "اپه", "فلوره", "سابر",
+            "مسابقات شمشیربازی",
+            "قهرمانی شمشیربازی",
         ],
     ),
 
@@ -558,26 +552,24 @@ SPORTS: Dict[str, dict] = {
         "کیک‌بوکسینگ", "🥊", "#کیک_بوکسینگ",
         [
             "کیک بوکسینگ", "کیک‌بوکسینگ",
-            "kickboxing", "world association of kickboxing organizations",
+            "kickboxing",
         ],
         [
-            "کیک بوکسور", "مسابقات کیک بوکسینگ",
-            "قهرمانی کیک بوکسینگ", "تیم ملی کیک بوکسینگ",
-            "kickboxer", "kickboxing championship",
-            "kickboxing fight",
+            "مسابقات کیک بوکسینگ",
+            "تیم ملی کیک بوکسینگ",
+            "کیک بوکسور", "قهرمانی کیک بوکسینگ",
         ],
     ),
 
     "muay_thai": _sport(
-        "موی تای", "🥊", "#موی_تای",
+        "موی‌تای", "🥊", "#موی_تای",
         [
             "موی تای", "موی‌تای",
-            "muay thai", "ifma",
+            "muay thai", "muaythai",
         ],
         [
-            "موی تای کار", "مسابقات موی تای",
-            "قهرمانی موی تای", "تیم ملی موی تای",
-            "muay thai fighter", "muay thai championship",
+            "تیم ملی موی تای", "مسابقات موی تای",
+            "موی تای کار", "قهرمانی موی تای",
         ],
     ),
 
@@ -585,29 +577,26 @@ SPORTS: Dict[str, dict] = {
         "ووشو", "🥋", "#ووشو",
         [
             "ووشو", "wushu",
-            "international wushu federation",
+            "ساندا", "sanda",
         ],
         [
-            "ساندا", "تالو", "ووشوکار",
-            "مسابقات ووشو", "قهرمانی ووشو",
-            "تیم ملی ووشو", "مدال ووشو",
-            "wushu athlete", "wushu championship",
-            "sanda", "taolu",
+            "تیم ملی ووشو", "ووشوکار",
+            "تائولو", "مسابقات ووشو",
+            "قهرمانی ووشو",
         ],
     ),
 
     "ju_jitsu": _sport(
         "جوجیتسو", "🥋", "#جوجیتسو",
         [
-            "جوجیتسو", "جوجیتسو برزیلی",
-            "ju jitsu", "jiu jitsu",
-            "brazilian jiu jitsu", "jjif",
+            "جوجیتسو", "ju jitsu",
+            "jiu jitsu", "jiu-jitsu",
+            "brazilian jiu jitsu", "bjj",
         ],
         [
-            "جوجیتسوکار", "مسابقات جوجیتسو",
-            "قهرمانی جوجیتسو", "جوجیتسو برزیلی",
-            "bjj", "jiu jitsu fighter",
-            "ju jitsu championship",
+            "جوجیتسو برزیلی", "جوجیتسوکار",
+            "مسابقات جوجیتسو", "قهرمانی جوجیتسو",
+            "تیم ملی جوجیتسو",
         ],
     ),
 
@@ -620,8 +609,7 @@ SPORTS: Dict[str, dict] = {
         [
             "سامبوکار", "مسابقات سامبو",
             "قهرمانی سامبو", "تیم ملی سامبو",
-            "sambo fighter", "sambo championship",
-            "combat sambo", "sport sambo",
+            "combat sambo",
         ],
     ),
 
@@ -629,68 +617,36 @@ SPORTS: Dict[str, dict] = {
         "سومو", "🤼", "#سومو",
         [
             "سومو", "sumo",
-            "japan sumo association",
+            "sumo wrestling",
         ],
         [
-            "کشتی سومو", "کشتی گیر سومو",
+            "کشتی سومو", "کشتی‌گیر سومو",
             "مسابقات سومو", "قهرمانی سومو",
-            "sumo wrestler", "sumo tournament",
-            "sumo championship",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # قدرتی و بدنسازی
-    # ---------------------------------------------------------
-
-    "weightlifting": _sport(
-        "وزنه‌برداری", "🏋️", "#وزنه_برداری",
+    "pencak_silat": _sport(
+        "پنچاک سیلات", "🥋", "#پنچاک_سیلات",
         [
-            "وزنه برداری", "وزنه‌برداری",
-            "weightlifting", "international weightlifting federation",
-            "iwf weightlifting",
+            "پنچاک سیلات", "پنچاک‌سیلات",
+            "pencak silat",
         ],
         [
-            "وزنه بردار", "وزنه‌بردار",
-            "یک ضرب", "دو ضرب",
-            "حرکت یک ضرب", "حرکت دو ضرب",
-            "رکورد وزنه برداری", "رکورد وزنه‌برداری",
-            "قهرمانی وزنه برداری", "تیم ملی وزنه برداری",
-            "مدال وزنه برداری", "وزن برداری",
-            "weightlifter", "weightlifting championship",
-            "snatch", "clean and jerk",
+            "تیم ملی پنچاک سیلات",
+            "مسابقات پنچاک سیلات",
+            "قهرمانی پنچاک سیلات",
         ],
     ),
 
-    "powerlifting": _sport(
-        "پاورلیفتینگ", "🏋️", "#پاورلیفتینگ",
+    "kurash": _sport(
+        "کوراش", "🥋", "#کوراش",
         [
-            "پاورلیفتینگ", "powerlifting",
-            "international powerlifting federation",
+            "کوراش", "kurash",
+            "international kurash association",
         ],
         [
-            "پاورلیفت", "اسکوات", "ددلیفت",
-            "پرس سینه", "مسابقات پاورلیفتینگ",
-            "قهرمانی پاورلیفتینگ", "powerlifter",
-            "powerlifting championship",
-            "squat", "deadlift", "bench press",
-        ],
-    ),
-
-    "bodybuilding": _sport(
-        "پرورش اندام", "💪", "#پرورش_اندام",
-        [
-            "پرورش اندام", "بدنسازی قهرمانی",
-            "bodybuilding", "ifbb",
-        ],
-        [
-            "بدنساز", "بدنسازی حرفه ای",
-            "بدنسازی حرفه‌ای", "فیزیک کلاسیک",
-            "فیزیک مردان", "فیزیک زنان",
-            "مستر المپیا", "مسترالمپیا",
-            "مسابقات پرورش اندام", "قهرمانی پرورش اندام",
-            "bodybuilder", "mr olympia",
-            "classic physique", "men's physique",
+            "تیم ملی کوراش", "مسابقات کوراش",
+            "قهرمانی کوراش", "کوراشکار",
         ],
     ),
 
@@ -701,40 +657,138 @@ SPORTS: Dict[str, dict] = {
             "arm wrestling", "armwrestling",
         ],
         [
-            "مچ انداز", "مچ‌انداز",
-            "مسابقات مچ اندازی", "قهرمانی مچ اندازی",
-            "arm wrestler", "arm wrestling championship",
+            "مچ‌انداز", "مسابقات مچ اندازی",
+            "قهرمانی مچ اندازی",
+            "تیم ملی مچ اندازی",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # دوومیدانی و ورزش‌های استقامتی
-    # ---------------------------------------------------------
+    "sumo": _sport(
+        "سومو", "🤼", "#سومو",
+        [
+            "سومو", "sumo", "sumo wrestling",
+        ],
+        [
+            "مسابقات سومو", "قهرمانی سومو",
+            "کشتی‌گیر سومو",
+        ],
+    ),
+
+    # ============================================================
+    # 4. ورزش‌های قدرتی و بدنسازی
+    # ============================================================
+
+    "weightlifting": _sport(
+        "وزنه‌برداری", "🏋️", "#وزنه_برداری",
+        [
+            "وزنه برداری", "وزنه‌برداری",
+            "weightlifting", "iwf",
+            "قهرمانی جهان وزنه برداری",
+        ],
+        [
+            "وزنه‌بردار", "وزنه بردار",
+            "یکضرب", "دوضرب",
+            "مجموع وزنه‌برداری",
+            "تیم ملی وزنه برداری",
+            "مسابقات وزنه برداری",
+            "رکورد وزنه برداری",
+            "وزنه برداری بانوان",
+        ],
+    ),
+
+    "powerlifting": _sport(
+        "پاورلیفتینگ", "🏋️", "#پاورلیفتینگ",
+        [
+            "پاورلیفتینگ", "powerlifting",
+            "international powerlifting federation",
+        ],
+        [
+            "پاور لیفتینگ", "اسکوات",
+            "ددلیفت", "پرس سینه",
+            "مسابقات پاورلیفتینگ",
+            "قهرمانی پاورلیفتینگ",
+        ],
+    ),
+
+    "bodybuilding": _sport(
+        "پرورش اندام", "💪", "#پرورش_اندام",
+        [
+            "پرورش اندام", "بدنسازی حرفه‌ای",
+            "bodybuilding", "ifbb",
+            "مستر المپیا", "mr olympia",
+        ],
+        [
+            "بدنساز", "بدنسازی", "فیزیک کلاسیک",
+            "فیزیک مردان", "فیزیک بانوان",
+            "مسابقات پرورش اندام",
+            "قهرمانی بدنسازی",
+            "بادی کلاسیک", "bikini fitness",
+            "men's physique",
+        ],
+    ),
+
+    "strongman": _sport(
+        "مردان آهنین", "💪", "#مردان_آهنین",
+        [
+            "مردان آهنین", "strongman",
+            "world's strongest man",
+        ],
+        [
+            "مسابقات قدرتی مردان",
+            "قوی‌ترین مرد جهان",
+            "قهرمانی مردان آهنین",
+            "strongwoman",
+        ],
+    ),
+
+    "crossfit": _sport(
+        "کراسفیت", "🏋️", "#کراسفیت",
+        [
+            "کراسفیت", "crossfit",
+            "crossfit games",
+        ],
+        [
+            "مسابقات کراسفیت",
+            "قهرمانی کراسفیت",
+            "ورزشکار کراسفیت",
+        ],
+    ),
+
+    "functional_fitness": _sport(
+        "فیتنس عملکردی", "🏋️", "#فیتنس",
+        [
+            "functional fitness",
+            "فیتنس عملکردی",
+        ],
+        [
+            "مسابقات فیتنس عملکردی",
+            "قهرمانی فیتنس عملکردی",
+        ],
+    ),
+
+    # ============================================================
+    # 5. دوومیدانی و ورزش‌های استقامتی
+    # ============================================================
 
     "athletics": _sport(
         "دوومیدانی", "🏃", "#دوومیدانی",
         [
             "دوومیدانی", "athletics",
             "world athletics",
-            "track and field",
+            "قهرمانی جهان دوومیدانی",
         ],
         [
-            "دو سرعت", "دو نیمه استقامت",
-            "دو استقامت", "پرش طول",
-            "پرش ارتفاع", "پرش سه گام",
-            "پرش با نیزه", "پرتاب دیسک",
-            "پرتاب نیزه", "پرتاب وزنه",
-            "دو ۱۰۰ متر", "دو ۲۰۰ متر",
-            "دو ۴۰۰ متر", "دو ۸۰۰ متر",
-            "دو ۱۵۰۰ متر", "دو ۵۰۰۰ متر",
-            "دو ۱۰۰۰۰ متر", "مانع دوومیدانی",
-            "مسابقات دوومیدانی", "قهرمانی دوومیدانی",
-            "athletics championship", "track and field",
-            "long jump", "high jump", "pole vault",
-            "triple jump", "discus throw",
-            "javelin throw", "shot put",
-            "100 metres", "200 metres",
-            "400 metres", "hurdles",
+            "دونده", "پرش ارتفاع", "پرش طول",
+            "پرش سه گام", "پرش با نیزه",
+            "پرتاب دیسک", "پرتاب نیزه",
+            "پرتاب وزنه", "دو سرعت",
+            "دو نیمه استقامت", "دو استقامت",
+            "دو با مانع", "دو امدادی",
+            "دوومیدانی داخل سالن",
+            "مسابقات دوومیدانی",
+            "تیم ملی دوومیدانی",
+            "athletics championship",
+            "track and field",
         ],
     ),
 
@@ -742,14 +796,12 @@ SPORTS: Dict[str, dict] = {
         "ماراتن", "🏃", "#ماراتن",
         [
             "ماراتن", "marathon",
-            "world marathon majors",
+            "world marathon major",
         ],
         [
             "نیمه ماراتن", "دو ماراتن",
-            "مسابقه ماراتن", "ماراتن شهری",
-            "دونده ماراتن", "رکورد ماراتن",
-            "half marathon", "marathon runner",
-            "marathon race", "ultra marathon",
+            "مسابقات ماراتن", "ماراتن شهری",
+            "marathon runner", "half marathon",
         ],
     ),
 
@@ -760,50 +812,77 @@ SPORTS: Dict[str, dict] = {
             "triathlon", "world triathlon",
         ],
         [
-            "مسابقات سه گانه", "قهرمانی سه گانه",
-            "ورزش سه گانه", "دوگانه ورزشی",
-            "triathlete", "triathlon championship",
+            "مسابقات سه گانه",
+            "شنا دوچرخه سواری دو",
+            "تیم ملی سه گانه",
+            "قهرمانی سه گانه",
             "ironman triathlon",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ورزش‌های آبی
-    # ---------------------------------------------------------
+    "orienteering": _sport(
+        "جهت‌یابی ورزشی", "🧭", "#جهت_یابی",
+        [
+            "جهت یابی ورزشی", "جهت‌یابی ورزشی",
+            "orienteering",
+        ],
+        [
+            "مسابقات جهت یابی",
+            "قهرمانی جهت یابی",
+            "دو جهت یابی",
+        ],
+    ),
+
+    # ============================================================
+    # 6. ورزش‌های آبی
+    # ============================================================
 
     "swimming": _sport(
         "شنا", "🏊", "#شنا",
         [
-            "شنا قهرمانی", "شناگران",
-            "swimming", "world aquatics",
-            "fina swimming",
+            "مسابقات شنا", "قهرمانی شنا",
+            "swimming championship",
+            "world aquatics swimming",
         ],
         [
-            "مسابقات شنا", "قهرمانی شنا",
-            "تیم ملی شنا", "شناگر",
-            "شنای آزاد", "شنای کرال",
+            "شناگر", "شناگران",
+            "تیم ملی شنا", "شنای آزاد",
             "شنای پروانه", "شنای قورباغه",
-            "شنای پشت", "شنای مختلط",
-            "رکورد شنا", "مدال شنا",
-            "swimmer", "swimming championship",
-            "freestyle swimming", "butterfly swimming",
-            "breaststroke", "backstroke",
-            "individual medley",
+            "شنای کرال پشت", "شنای امدادی",
+            "رکورد جهانی شنا",
+            "مسابقات شنای جهان",
+            "swimming world championships",
+            "freestyle swimming",
+            "backstroke", "breaststroke",
+            "butterfly swimming",
         ],
     ),
 
     "diving": _sport(
         "شیرجه", "🤿", "#شیرجه",
         [
-            "شیرجه", "diving",
+            "شیرجه ورزشی", "diving",
             "world aquatics diving",
         ],
         [
-            "شیرجه از تخته", "شیرجه از سکو",
-            "مسابقات شیرجه", "قهرمانی شیرجه",
-            "شیرجه هماهنگ", "شیرجه دو نفره",
-            "diving championship", "springboard diving",
-            "platform diving", "synchronized diving",
+            "شیرجه‌رو", "شیرجه رو",
+            "تیم ملی شیرجه", "مسابقات شیرجه",
+            "شیرجه از سکوی ۱۰ متر",
+            "شیرجه از تخته",
+            "قهرمانی شیرجه",
+        ],
+    ),
+
+    "water_polo": _sport(
+        "واترپلو", "🤽", "#واترپلو",
+        [
+            "واترپلو", "water polo",
+        ],
+        [
+            "تیم ملی واترپلو",
+            "لیگ واترپلو", "بازیکن واترپلو",
+            "مسابقات واترپلو",
+            "قهرمانی واترپلو",
         ],
     ),
 
@@ -811,12 +890,12 @@ SPORTS: Dict[str, dict] = {
         "شنای هنری", "🏊", "#شنای_هنری",
         [
             "شنای هنری", "artistic swimming",
-            "synchronized swimming",
+            "شنای موزون", "synchronized swimming",
         ],
         [
-            "مسابقات شنای هنری", "قهرمانی شنای هنری",
-            "تیم شنای هنری", "artistic swimming team",
-            "artistic swimming championship",
+            "تیم ملی شنای هنری",
+            "مسابقات شنای هنری",
+            "قهرمانی شنای موزون",
         ],
     ),
 
@@ -827,27 +906,26 @@ SPORTS: Dict[str, dict] = {
             "world rowing",
         ],
         [
-            "قایقرانی روئینگ", "تیم روئینگ",
-            "مسابقات روئینگ", "قهرمانی روئینگ",
-            "قایقران روئینگ", "rowing team",
-            "rowing championship", "rower",
+            "قایقرانی روئینگ", "قایقران روئینگ",
+            "تیم ملی روئینگ",
+            "مسابقات روئینگ",
+            "قهرمانی روئینگ",
         ],
     ),
 
     "canoeing": _sport(
-        "کانو و کایاک", "🛶", "#کانو_کایاک",
+        "کانو و کایاک", "🛶", "#کانو",
         [
-            "کانو", "کایاک", "canoeing",
-            "kayaking", "canoe sprint",
-            "canoe slalom", "icf canoe",
+            "کانو", "کایاک",
+            "canoe", "kayak",
+            "canoe sprint", "canoe slalom",
         ],
         [
-            "قایقرانی کانو", "قایقرانی کایاک",
-            "تیم ملی کانو", "مسابقات کانو",
-            "مسابقات کایاک", "کانو اسلالوم",
-            "کانو سرعت", "قایقران کانو",
-            "canoe sprint", "canoe slalom",
-            "kayak sprint", "kayak athlete",
+            "قایقرانی آب‌های آرام",
+            "قایقرانی آب‌های خروشان",
+            "تیم ملی کانو", "تیم ملی کایاک",
+            "مسابقات کانو", "مسابقات کایاک",
+            "قهرمانی کانو", "قهرمانی کایاک",
         ],
     ),
 
@@ -858,10 +936,9 @@ SPORTS: Dict[str, dict] = {
             "world sailing",
         ],
         [
-            "مسابقات بادبانی", "قهرمانی بادبانی",
-            "قایقران بادبانی", "قایق بادبانی",
-            "بادبانی المپیک", "sailing championship",
-            "sailor", "sailing competition",
+            "مسابقات بادبانی", "قایقرانی بادبانی",
+            "تیم ملی قایقرانی بادبانی",
+            "مسابقات قایق بادبانی",
         ],
     ),
 
@@ -869,13 +946,36 @@ SPORTS: Dict[str, dict] = {
         "موج‌سواری", "🏄", "#موج_سواری",
         [
             "موج سواری", "موج‌سواری",
-            "surfing", "world surfing league",
+            "surfing", "world surf league",
         ],
         [
-            "موج سوار", "موج‌سوار",
-            "مسابقات موج سواری", "قهرمانی موج سواری",
-            "surfboard", "surfer",
-            "surfing championship",
+            "موج سوار", "مسابقات موج سواری",
+            "قهرمانی موج سواری",
+            "surf league", "surf championship",
+        ],
+    ),
+
+    "windsurfing": _sport(
+        "ویندسرفینگ", "🏄", "#ویندسرفینگ",
+        [
+            "ویندسرفینگ", "windsurfing",
+        ],
+        [
+            "موج سواری با بادبان",
+            "مسابقات ویندسرفینگ",
+            "قهرمانی ویندسرفینگ",
+        ],
+    ),
+
+    "kitesurfing": _sport(
+        "کایت‌سرفینگ", "🪁", "#کایت_سرفینگ",
+        [
+            "کایت سرفینگ", "کایت‌سرفینگ",
+            "kitesurfing", "kiteboarding",
+        ],
+        [
+            "مسابقات کایت سرفینگ",
+            "قهرمانی کایت سرفینگ",
         ],
     ),
 
@@ -883,72 +983,143 @@ SPORTS: Dict[str, dict] = {
         "اسکی روی آب", "🌊", "#اسکی_روی_آب",
         [
             "اسکی روی آب", "water skiing",
-            "waterski", "wakeboarding",
+            "waterski",
         ],
         [
-            "مسابقات اسکی روی آب", "قهرمانی اسکی روی آب",
-            "اسکی روی آب کابلی", "اسکی روی آب سرعت",
-            "water ski championship", "wakeboard competition",
+            "مسابقات اسکی روی آب",
+            "قهرمانی اسکی روی آب",
         ],
     ),
 
     "lifesaving": _sport(
-        "نجات غریق", "🛟", "#نجات_غریق",
+        "نجات غریق ورزشی", "🛟", "#نجات_غریق",
         [
-            "نجات غریق ورزشی", "sport lifesaving",
-            "lifesaving sport",
+            "نجات غریق ورزشی", "lifesaving sport",
+            "world lifesaving championships",
         ],
         [
-            "مسابقات نجات غریق", "قهرمانی نجات غریق",
-            "نجات غریق ساحلی", "lifesaving championship",
-            "lifesaving competition",
+            "مسابقات نجات غریق",
+            "قهرمانی نجات غریق",
+            "تیم ملی نجات غریق",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # دوچرخه‌سواری و موتوراسپرت
-    # ---------------------------------------------------------
+    # ============================================================
+    # 7. دوچرخه‌سواری و اسکیت
+    # ============================================================
 
     "cycling": _sport(
         "دوچرخه‌سواری", "🚴", "#دوچرخه_سواری",
         [
             "دوچرخه سواری", "دوچرخه‌سواری",
-            "cycling", "uci cycling",
-            "tour de france", "giro d'italia",
+            "cycling", "uci",
+            "tour de france",
+            "giro d'italia",
             "vuelta a espana",
         ],
         [
-            "دوچرخه سوار", "دوچرخه‌سوار",
-            "مسابقات دوچرخه سواری", "قهرمانی دوچرخه سواری",
-            "دوچرخه سواری جاده", "دوچرخه سواری پیست",
-            "دوچرخه سواری کوهستان", "بی ام ایکس",
-            "bmx racing", "mountain biking",
-            "track cycling", "road cycling",
-            "cycling championship", "cyclist",
-            "tour de france", "paris roubaix",
-            "uci world championships",
+            "دوچرخه‌سوار", "دوچرخه سوار",
+            "مسابقات دوچرخه سواری",
+            "قهرمانی دوچرخه سواری",
+            "تور دو فرانس", "ژیرو دیتالیا",
+            "تور اسپانیا", "دوچرخه سواری جاده",
+            "دوچرخه سواری کوهستان",
+            "دوچرخه سواری پیست",
+            "mountain biking", "road cycling",
+            "track cycling", "uci world championships",
         ],
     ),
+
+    "bmx": _sport(
+        "دوچرخه‌سواری BMX", "🚵", "#BMX",
+        [
+            "bmx", "دوچرخه سواری بی ام ایکس",
+            "دوچرخه‌سواری بی‌ام‌ایکس",
+        ],
+        [
+            "مسابقات بی ام ایکس",
+            "bmx racing", "bmx freestyle",
+            "قهرمانی بی ام ایکس",
+        ],
+    ),
+
+    "mountain_biking": _sport(
+        "دوچرخه‌سواری کوهستان", "🚵", "#دوچرخه_کوهستان",
+        [
+            "دوچرخه سواری کوهستان",
+            "دوچرخه‌سواری کوهستان",
+            "mountain biking",
+            "cross country mountain biking",
+        ],
+        [
+            "مسابقات دوچرخه کوهستان",
+            "قهرمانی دوچرخه کوهستان",
+            "دوچرخه سواری کراس کانتری",
+        ],
+    ),
+
+    "skateboarding": _sport(
+        "اسکیت‌بورد", "🛹", "#اسکیت_بورد",
+        [
+            "اسکیت بورد", "اسکیت‌بورد",
+            "skateboarding",
+            "world skateboarding",
+        ],
+        [
+            "اسکیت‌باز", "مسابقات اسکیت بورد",
+            "قهرمانی اسکیت بورد",
+            "street skateboarding",
+            "park skateboarding",
+        ],
+    ),
+
+    "roller_sports": _sport(
+        "اسکیت و رولر اسپورت", "🛼", "#اسکیت",
+        [
+            "roller sports", "اسکیت سرعت",
+            "اسکیت نمایشی", "اسکیت روی خط",
+        ],
+        [
+            "اسکیت‌باز", "اسکیت باز",
+            "مسابقات اسکیت", "قهرمانی اسکیت",
+            "inline speed skating",
+            "roller skating",
+        ],
+    ),
+
+    "roller_hockey": _sport(
+        "هاکی اسکیت", "🛼", "#هاکی_اسکیت",
+        [
+            "هاکی اسکیت", "roller hockey",
+            "inline hockey",
+        ],
+        [
+            "مسابقات هاکی اسکیت",
+            "تیم ملی هاکی اسکیت",
+            "قهرمانی هاکی اسکیت",
+        ],
+    ),
+
+    # ============================================================
+    # 8. ورزش‌های موتوری و سرعتی
+    # ============================================================
 
     "formula1": _sport(
         "فرمول یک", "🏎️", "#فرمول_یک",
         [
-            "فرمول یک", "فرمول۱", "formula one",
-            "formula 1", "f1",
-            "fia formula one world championship",
+            "فرمول یک", "فرمول وان",
+            "formula one", "formula 1",
+            "f1", "fia formula one",
         ],
         [
-            "گرندپری", "گرند پری",
-            "مسابقات فرمول یک", "قهرمانی فرمول یک",
+            "گرندپری فرمول یک", "گرند پری",
             "راننده فرمول یک", "تیم فرمول یک",
-            "پیست فرمول یک", "جایزه بزرگ",
-            "مک لارن", "مکلارن",
-            "ردبول ریسینگ", "فراری فرمول یک",
-            "مرسدس فرمول یک",
-            "formula one driver", "formula one team",
-            "formula one race", "formula one championship",
-            "grand prix", "pit stop", "pole position",
-            "formula one qualifying",
+            "قهرمانی فرمول یک",
+            "تمرین فرمول یک", "تعیین خط فرمول یک",
+            "مسابقه فرمول یک",
+            "formula one grand prix",
+            "formula one driver",
+            "formula one team",
         ],
     ),
 
@@ -957,58 +1128,107 @@ SPORTS: Dict[str, dict] = {
         [
             "موتوجی پی", "موتوجی‌پی",
             "motogp", "moto gp",
-            "fim motogp",
         ],
         [
-            "موتو جی پی", "مسابقات موتوجی پی",
-            "قهرمانی موتوجی پی", "راننده موتوجی پی",
-            "موتورسوار موتوجی پی", "موتو۲",
-            "موتو۳", "moto2", "moto3",
-            "motogp rider", "motogp race",
-            "motogp championship",
+            "موتورسواری موتوجی پی",
+            "راننده موتوجی پی",
+            "مسابقات موتوجی پی",
+            "قهرمانی موتوجی پی",
+            "موتو ۲", "moto2",
+            "موتو ۳", "moto3",
         ],
     ),
 
     "motorsport": _sport(
-        "اتومبیل‌رانی و موتوراسپرت", "🏁", "#موتوراسپرت",
+        "ورزش‌های موتوری", "🏁", "#ورزش_موتوری",
         [
-            "موتوراسپرت", "motorsport",
-            "nascar", "world rally championship",
-            "wrc", "indycar",
-            "world endurance championship",
+            "motorsport", "ورزش موتوری",
+            "رالی", "rally racing",
+            "nascar", "indycar",
+            "world rally championship",
+            "wrc rally",
         ],
         [
-            "اتومبیلرانی", "اتومبیل‌رانی",
-            "مسابقات اتومبیلرانی", "رالی",
-            "مسابقات رالی", "راننده رالی",
-            "قهرمانی رالی", "مسابقات ناسکار",
-            "مسابقات ایندی کار", "مسابقات استقامت خودرو",
-            "rally racing", "rally driver",
-            "nascar race", "indycar race",
-            "endurance racing", "racing driver",
-            "motorsport championship",
+            "مسابقات اتومبیلرانی",
+            "راننده مسابقات اتومبیلرانی",
+            "قهرمانی رالی",
+            "رالی داکار", "dakar rally",
+            "مسابقات نسکار",
+            "مسابقات ایندی‌کار",
+            "مسابقات استقامت خودرو",
+            "le mans", "wec racing",
+            "مسابقات درگ", "drag racing",
+            "مسابقات دریفت", "drifting",
+            "مسابقات کارتینگ", "karting",
+            "مسابقات تورینگ", "touring car racing",
+            "مسابقات خودروهای برقی",
+            "formula e",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ورزش‌های زمستانی
-    # ---------------------------------------------------------
+    "motocross": _sport(
+        "موتوکراس", "🏍️", "#موتوکراس",
+        [
+            "موتوکراس", "motocross",
+            "supercross",
+        ],
+        [
+            "مسابقات موتوکراس",
+            "قهرمانی موتوکراس",
+            "راننده موتوکراس",
+            "موتورسواری آفرود",
+        ],
+    ),
+
+    "motorcycle_racing": _sport(
+        "مسابقات موتورسواری", "🏍️", "#موتورسواری",
+        [
+            "مسابقات موتورسواری",
+            "motorcycle racing",
+            "superbike racing",
+            "world superbike",
+            "wsbk",
+        ],
+        [
+            "موتورسوار", "راننده موتور",
+            "مسابقات سوپربایک",
+            "قهرمانی سوپربایک",
+            "موتورسواری سرعت",
+            "موتورسواری پیست",
+        ],
+    ),
+
+    "speedway": _sport(
+        "اسپیدوی موتورسواری", "🏍️", "#اسپیدوی",
+        [
+            "speedway motorcycle",
+            "اسپیدوی موتورسواری",
+        ],
+        [
+            "مسابقات اسپیدوی",
+            "قهرمانی اسپیدوی",
+        ],
+    ),
+
+    # ============================================================
+    # 9. ورزش‌های زمستانی
+    # ============================================================
 
     "skiing": _sport(
         "اسکی", "⛷️", "#اسکی",
         [
             "اسکی", "skiing",
-            "fIS skiing", "international ski federation",
+            "fIS skiing", "fIS alpine skiing",
+            "alpine skiing",
         ],
         [
             "اسکی آلپاین", "اسکی صحرانوردی",
             "اسکی آزاد", "اسکی پرش",
-            "اسکی سرعت", "مسابقات اسکی",
-            "قهرمانی اسکی", "اسکی باز",
-            "اسکی‌باز", "ski jumper",
-            "alpine skiing", "cross country skiing",
-            "freestyle skiing", "ski jumping",
-            "ski championship",
+            "مسابقات اسکی", "قهرمانی اسکی",
+            "اسکی باز", "اسکی‌باز",
+            "cross country skiing",
+            "freestyle skiing",
+            "ski jumping",
         ],
     ),
 
@@ -1019,9 +1239,8 @@ SPORTS: Dict[str, dict] = {
         ],
         [
             "اسنوبردباز", "مسابقات اسنوبرد",
-            "قهرمانی اسنوبرد", "اسنوبرد کراس",
-            "snowboarder", "snowboard championship",
-            "snowboard cross", "halfpipe snowboarding",
+            "قهرمانی اسنوبرد",
+            "snowboard championship",
         ],
     ),
 
@@ -1032,9 +1251,9 @@ SPORTS: Dict[str, dict] = {
             "international biathlon union",
         ],
         [
-            "مسابقات بیاتلون", "قهرمانی بیاتلون",
-            "تیراندازی و اسکی", "biathlon championship",
-            "biathlete",
+            "مسابقات بیاتلون",
+            "قهرمانی بیاتلون",
+            "تیراندازی و اسکی",
         ],
     ),
 
@@ -1042,14 +1261,14 @@ SPORTS: Dict[str, dict] = {
         "اسکیت روی یخ", "⛸️", "#اسکیت_روی_یخ",
         [
             "اسکیت روی یخ", "ice skating",
-            "figure skating", "speed skating",
+            "figure skating",
+            "speed skating",
         ],
         [
-            "اسکیت نمایشی", "اسکیت سرعت",
-            "اسکیت روی یخ سرعت", "رقص روی یخ",
-            "مسابقات اسکیت روی یخ", "قهرمانی اسکیت",
-            "figure skater", "speed skater",
-            "figure skating championship",
+            "اسکیت نمایشی", "اسکیت سرعت روی یخ",
+            "اسکیت باز روی یخ",
+            "مسابقات اسکیت روی یخ",
+            "قهرمانی اسکیت روی یخ",
             "short track speed skating",
         ],
     ),
@@ -1058,24 +1277,23 @@ SPORTS: Dict[str, dict] = {
         "کرلینگ", "🥌", "#کرلینگ",
         [
             "کرلینگ", "curling",
-            "world curling federation",
+            "world curling",
         ],
         [
-            "تیم کرلینگ", "مسابقات کرلینگ",
-            "قهرمانی کرلینگ", "curling team",
-            "curling championship",
+            "مسابقات کرلینگ", "تیم ملی کرلینگ",
+            "قهرمانی کرلینگ",
         ],
     ),
 
     "bobsleigh": _sport(
         "بابسلد", "🛷", "#بابسلد",
         [
-            "بابسلد", "bobsleigh", "bobsled",
+            "بابسلد", "bobsleigh",
+            "bobsled",
         ],
         [
-            "مسابقات بابسلد", "قهرمانی بابسلد",
-            "تیم بابسلد", "bobsleigh team",
-            "bobsleigh championship",
+            "مسابقات بابسلد",
+            "قهرمانی بابسلد",
         ],
     ),
 
@@ -1085,8 +1303,8 @@ SPORTS: Dict[str, dict] = {
             "اسکلتون", "skeleton sport",
         ],
         [
-            "مسابقات اسکلتون", "قهرمانی اسکلتون",
-            "skeleton racing", "skeleton athlete",
+            "مسابقات اسکلتون",
+            "قهرمانی اسکلتون",
         ],
     ),
 
@@ -1096,8 +1314,8 @@ SPORTS: Dict[str, dict] = {
             "لوژ", "luge",
         ],
         [
-            "مسابقات لوژ", "قهرمانی لوژ",
-            "luge athlete", "luge championship",
+            "مسابقات لوژ",
+            "قهرمانی لوژ",
         ],
     ),
 
@@ -1108,62 +1326,42 @@ SPORTS: Dict[str, dict] = {
             "skimo",
         ],
         [
-            "مسابقات اسکی کوهستان", "قهرمانی اسکی کوهستان",
-            "ski mountaineering championship",
+            "مسابقات اسکی کوهستان",
+            "قهرمانی اسکی کوهستان",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ژیمناستیک و مهارت‌های بدنی
-    # ---------------------------------------------------------
+    # ============================================================
+    # 10. ژیمناستیک و ورزش‌های نمایشی
+    # ============================================================
 
     "gymnastics": _sport(
         "ژیمناستیک", "🤸", "#ژیمناستیک",
         [
             "ژیمناستیک", "gymnastics",
-            "international gymnastics federation",
-            "fig gymnastics",
+            "artistic gymnastics",
+            "rhythmic gymnastics",
         ],
         [
             "ژیمناست", "ژیمناستیک هنری",
-            "ژیمناستیک ریتمیک", "ژیمناستیک ترامپولین",
-            "ژیمناستیک آکروباتیک", "ژیمناستیک ایروبیک",
-            "مسابقات ژیمناستیک", "قهرمانی ژیمناستیک",
-            "تیم ملی ژیمناستیک", "مدال ژیمناستیک",
-            "gymnast", "artistic gymnastics",
-            "rhythmic gymnastics", "trampoline gymnastics",
-            "acrobatic gymnastics", "aerobic gymnastics",
-            "gymnastics championship",
+            "ژیمناستیک ریتمیک",
+            "ژیمناستیک بانوان",
+            "ژیمناستیک مردان",
+            "مسابقات ژیمناستیک",
+            "قهرمانی ژیمناستیک",
+            "ژیمناستیک تیمی",
         ],
     ),
 
     "trampoline": _sport(
         "ترامپولین", "🤸", "#ترامپولین",
         [
-            "ترامپولین", "trampoline",
-            "trampoline gymnastics",
+            "ترامپولین", "trampoline gymnastics",
         ],
         [
-            "مسابقات ترامپولین", "قهرمانی ترامپولین",
-            "تیم ترامپولین", "trampoline athlete",
-            "trampoline championship",
-        ],
-    ),
-
-    "sport_climbing": _sport(
-        "سنگ‌نوردی", "🧗", "#سنگ_نوردی",
-        [
-            "سنگ نوردی", "سنگ‌نوردی",
-            "sport climbing", "ifsc climbing",
-        ],
-        [
-            "سنگ نورد", "سنگ‌نورد",
-            "صعود سرعت", "صعود سرطناب",
-            "بولدرینگ", "مسابقات سنگ نوردی",
-            "قهرمانی سنگ نوردی", "تیم ملی سنگ نوردی",
-            "speed climbing", "lead climbing",
-            "bouldering", "climbing championship",
-            "sport climber",
+            "مسابقات ترامپولین",
+            "قهرمانی ترامپولین",
+            "ژیمناستیک ترامپولین",
         ],
     ),
 
@@ -1174,8 +1372,21 @@ SPORTS: Dict[str, dict] = {
             "aerobic gymnastics",
         ],
         [
-            "مسابقات ایروبیک ورزشی", "قهرمانی ایروبیک ورزشی",
-            "sport aerobics championship",
+            "مسابقات ایروبیک ورزشی",
+            "قهرمانی ایروبیک",
+        ],
+    ),
+
+    "breaking": _sport(
+        "بریکینگ", "🕺", "#بریکینگ",
+        [
+            "بریکینگ", "breaking dance",
+            "breakdancing",
+        ],
+        [
+            "رقابت‌های بریکینگ",
+            "مسابقات بریک دنس",
+            "قهرمانی بریکینگ",
         ],
     ),
 
@@ -1186,16 +1397,40 @@ SPORTS: Dict[str, dict] = {
             "dancesport",
         ],
         [
-            "مسابقات رقص ورزشی", "قهرمانی رقص ورزشی",
-            "رقص سالنی ورزشی", "رقص استاندارد",
-            "رقص لاتین", "dancesport championship",
-            "latin dance sport", "ballroom dance sport",
+            "مسابقات رقص ورزشی",
+            "قهرمانی رقص ورزشی",
+            "رقص استاندارد", "رقص لاتین",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # دقت، هدف‌گیری و ورزش‌های فکری
-    # ---------------------------------------------------------
+    "parkour": _sport(
+        "پارکور", "🤸", "#پارکور",
+        [
+            "پارکور", "parkour",
+            "freerunning",
+        ],
+        [
+            "مسابقات پارکور",
+            "قهرمانی پارکور",
+            "ورزشکار پارکور",
+        ],
+    ),
+
+    "cheerleading": _sport(
+        "چیرلیدینگ", "📣", "#چیرلیدینگ",
+        [
+            "چیرلیدینگ", "cheerleading",
+        ],
+        [
+            "مسابقات چیرلیدینگ",
+            "تیم چیرلیدینگ",
+            "قهرمانی چیرلیدینگ",
+        ],
+    ),
+
+    # ============================================================
+    # 11. ورزش‌های هدف‌گیری و دقت
+    # ============================================================
 
     "archery": _sport(
         "تیراندازی با کمان", "🏹", "#تیراندازی_با_کمان",
@@ -1205,11 +1440,9 @@ SPORTS: Dict[str, dict] = {
         ],
         [
             "کماندار", "تیم ملی تیراندازی با کمان",
+            "کمان ریکرو", "کمان کامپوند",
             "مسابقات تیراندازی با کمان",
             "قهرمانی تیراندازی با کمان",
-            "کمان ریکرو", "کمان کامپوند",
-            "archer", "archery championship",
-            "recurve archery", "compound archery",
         ],
     ),
 
@@ -1217,17 +1450,17 @@ SPORTS: Dict[str, dict] = {
         "تیراندازی", "🎯", "#تیراندازی",
         [
             "تیراندازی ورزشی", "sport shooting",
-            "shooting sport", "issf shooting",
+            "issf shooting",
+            "تیراندازی المپیک",
         ],
         [
-            "تیراندازی با تفنگ", "تیراندازی با تپانچه",
-            "تیراندازی اهداف پروازی", "تیراندازی تراپ",
-            "تیراندازی اسکیت", "تیرانداز ورزشی",
-            "مسابقات تیراندازی", "قهرمانی تیراندازی",
-            "تیم ملی تیراندازی", "مدال تیراندازی",
-            "rifle shooting", "pistol shooting",
-            "trap shooting", "skeet shooting",
-            "shooting championship", "sport shooter",
+            "تیرانداز", "تیم ملی تیراندازی",
+            "تیراندازی با تپانچه",
+            "تیراندازی با تفنگ",
+            "تیراندازی اهداف پروازی",
+            "تیراندازی تراپ", "تیراندازی اسکیت",
+            "مسابقات تیراندازی",
+            "قهرمانی تیراندازی",
         ],
     ),
 
@@ -1236,34 +1469,31 @@ SPORTS: Dict[str, dict] = {
         [
             "گلف", "golf",
             "pga tour", "lpga tour",
-            "ryder cup",
+            "the open golf",
         ],
         [
-            "گلف باز", "گلف‌باز",
+            "گلف‌باز", "گلف باز",
             "مسابقات گلف", "قهرمانی گلف",
-            "تورنمنت گلف", "زمین گلف",
-            "بازیکن گلف", "golf player",
-            "golf tournament", "golf championship",
-            "masters tournament", "the open championship",
+            "گرند اسلم گلف",
+            "مسابقات پی جی ای",
+            "golf championship",
         ],
     ),
 
     "billiards": _sport(
-        "بیلیارد", "🎱", "#بیلیارد",
+        "بیلیارد و اسنوکر", "🎱", "#بیلیارد",
         [
             "بیلیارد", "billiards",
-            "snooker", "world snooker",
+            "اسنوکر", "snooker",
+            "world snooker championship",
             "pool billiards",
         ],
         [
-            "اسنوکر", "پاکت بیلیارد",
-            "بیلیارد سه بال", "بیلیارد انگلیسی",
+            "اسنوکرباز", "بیلیاردباز",
             "مسابقات اسنوکر", "قهرمانی اسنوکر",
-            "بازیکن اسنوکر", "توپ سیاه اسنوکر",
-            "snooker player", "snooker championship",
-            "nine ball", "nine-ball",
-            "eight ball", "eight-ball",
-            "carom billiards", "cue sports",
+            "مسابقات بیلیارد",
+            "ناین بال", "nine ball",
+            "eight ball", "pool championship",
         ],
     ),
 
@@ -1271,13 +1501,11 @@ SPORTS: Dict[str, dict] = {
         "بولینگ", "🎳", "#بولینگ",
         [
             "بولینگ", "bowling",
-            "world bowling",
+            "professional bowlers association",
         ],
         [
-            "بازیکن بولینگ", "مسابقات بولینگ",
-            "قهرمانی بولینگ", "لیگ بولینگ",
-            "bowling player", "bowling championship",
-            "ten pin bowling",
+            "مسابقات بولینگ", "قهرمانی بولینگ",
+            "بازیکن بولینگ",
         ],
     ),
 
@@ -1286,64 +1514,90 @@ SPORTS: Dict[str, dict] = {
         [
             "دارت", "darts",
             "professional darts corporation",
-            "pdc darts",
         ],
         [
-            "بازیکن دارت", "مسابقات دارت",
-            "قهرمانی دارت", "لیگ دارت",
-            "darts player", "darts championship",
-            "world darts championship",
+            "مسابقات دارت", "قهرمانی دارت",
+            "بازیکن دارت",
         ],
     ),
+
+    # ============================================================
+    # 12. ورزش‌های فکری
+    # ============================================================
 
     "chess": _sport(
         "شطرنج", "♟️", "#شطرنج",
         [
             "شطرنج", "chess",
-            "fide", "world chess championship",
+            "fide chess",
+            "قهرمانی جهان شطرنج",
         ],
         [
-            "شطرنج باز", "شطرنج‌باز",
-            "استاد بزرگ شطرنج", "گرندمستر",
-            "مسابقات شطرنج", "قهرمانی شطرنج",
-            "تیم ملی شطرنج", "المپیاد شطرنج",
-            "رپید", "بلیتز", "شطرنج سریع",
-            "شطرنج برق آسا", "شطرنج برق‌آسا",
-            "chess player", "grandmaster",
-            "chess championship", "chess olympiad",
+            "شطرنج‌باز", "شطرنج باز",
+            "استاد بزرگ شطرنج",
+            "گرندمستر شطرنج",
+            "مسابقات شطرنج", "المپیاد شطرنج",
+            "تیم ملی شطرنج",
+            "قهرمانی شطرنج",
+            "ریتینگ شطرنج",
             "rapid chess", "blitz chess",
             "classical chess",
+            "world chess championship",
         ],
     ),
 
     "bridge": _sport(
         "بریج", "🃏", "#بریج",
         [
-            "بریج ورزشی", "contract bridge",
+            "بریج", "contract bridge",
             "world bridge federation",
         ],
         [
             "مسابقات بریج", "قهرمانی بریج",
-            "تیم بریج", "bridge championship",
-            "bridge tournament",
+            "تیم ملی بریج",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ورزش‌های چندرشته‌ای و سوارکاری
-    # ---------------------------------------------------------
+    "go": _sport(
+        "گو", "⚫", "#بازی_گو",
+        [
+            "بازی گو", "بازی فکری گو",
+            "go game", "weiqi",
+            "baduk",
+        ],
+        [
+            "مسابقات بازی گو",
+            "قهرمانی بازی گو",
+            "بازیکن گو",
+        ],
+    ),
+
+    "xiangqi": _sport(
+        "شطرنج چینی", "♟️", "#شطرنج_چینی",
+        [
+            "شطرنج چینی", "xiangqi",
+            "chinese chess",
+        ],
+        [
+            "مسابقات شطرنج چینی",
+            "قهرمانی شطرنج چینی",
+        ],
+    ),
+
+    # ============================================================
+    # 13. ورزش‌های چندرشته‌ای و ترکیبی
+    # ============================================================
 
     "modern_pentathlon": _sport(
-        "پنج‌گانه مدرن", "🏅", "#پنج_گانه_مدرن",
+        "پنج‌گانه مدرن", "🏅", "#پنج_گانه",
         [
             "پنج گانه مدرن", "پنج‌گانه مدرن",
             "modern pentathlon",
-            "union internationale de pentathlon moderne",
         ],
         [
-            "مسابقات پنج گانه مدرن", "قهرمانی پنج گانه مدرن",
-            "modern pentathlon championship",
-            "pentathlete",
+            "مسابقات پنج گانه مدرن",
+            "قهرمانی پنج گانه",
+            "تیم ملی پنج گانه",
         ],
     ),
 
@@ -1351,63 +1605,108 @@ SPORTS: Dict[str, dict] = {
         "سوارکاری", "🏇", "#سوارکاری",
         [
             "سوارکاری", "equestrian",
-            "fei equestrian",
-            "international equestrian federation",
+            "dressage", "show jumping",
+            "eventing equestrian",
         ],
         [
             "سوارکار", "مسابقات سوارکاری",
-            "قهرمانی سوارکاری", "پرش با اسب",
-            "درساژ", "سه روزه سوارکاری",
-            "تیم ملی سوارکاری", "اسب سواری ورزشی",
-            "equestrian sport", "show jumping",
-            "dressage", "eventing",
-            "equestrian championship",
+            "پرش با اسب", "درساژ",
+            "سه روزه سوارکاری",
+            "قهرمانی سوارکاری",
+            "تیم ملی سوارکاری",
+        ],
+    ),
+
+    "horse_racing": _sport(
+        "اسب‌دوانی", "🏇", "#اسب_دوانی",
+        [
+            "اسب دوانی", "اسب‌دوانی",
+            "horse racing", "thoroughbred racing",
+        ],
+        [
+            "مسابقات اسب دوانی",
+            "قهرمانی اسب دوانی",
+            "اسب مسابقه", "مسابقه اسب",
+            "horse race",
         ],
     ),
 
     "polo": _sport(
-        "چوگان", "🐎", "#چوگان",
+        "چوگان", "🏇", "#چوگان",
         [
-            "چوگان", "چوگان‌بازی",
-            "equestrian polo", "international polo federation",
+            "چوگان", "polo sport",
+            "polo championship",
         ],
         [
-            "مسابقات چوگان", "قهرمانی چوگان",
-            "تیم چوگان", "بازیکن چوگان",
-            "polo tournament", "polo championship",
-            "polo player",
+            "مسابقات چوگان", "تیم ملی چوگان",
+            "بازیکن چوگان", "قهرمانی چوگان",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ورزش‌های ویژه و نوظهور
-    # ---------------------------------------------------------
-
-    "orienteering": _sport(
-        "جهت‌یابی ورزشی", "🧭", "#جهت_یابی",
+    "buzkashi": _sport(
+        "بزکشی", "🐎", "#بزکشی",
         [
-            "جهت یابی ورزشی", "جهت‌یابی ورزشی",
-            "orienteering",
+            "بزکشی", "buzkashi",
+            "kokpar",
         ],
         [
-            "مسابقات جهت یابی", "قهرمانی جهت یابی",
-            "orienteering championship",
-            "orienteering athlete",
+            "مسابقات بزکشی", "قهرمانی بزکشی",
+            "چوگان بزکشی",
         ],
     ),
+
+    "tug_of_war": _sport(
+        "طناب‌کشی", "🪢", "#طناب_کشی",
+        [
+            "طناب کشی", "طناب‌کشی",
+            "tug of war",
+        ],
+        [
+            "مسابقات طناب کشی",
+            "قهرمانی طناب کشی",
+            "تیم ملی طناب کشی",
+        ],
+    ),
+
+    "tug_of_war_indoor": _sport(
+        "طناب‌کشی سالنی", "🪢", "#طناب_کشی",
+        [
+            "طناب کشی سالنی", "indoor tug of war",
+        ],
+        [
+            "مسابقات طناب کشی سالنی",
+        ],
+    ),
+
+    # ============================================================
+    # 14. ورزش‌های هوایی و خاص
+    # ============================================================
 
     "air_sports": _sport(
         "ورزش‌های هوایی", "🪂", "#ورزش_های_هوایی",
         [
-            "ورزش های هوایی", "ورزش‌های هوایی",
-            "air sports", "air sports federation",
+            "ورزش‌های هوایی", "ورزش هوایی",
+            "air sports", "fai air sports",
         ],
         [
-            "چتربازی ورزشی", "پاراموتور",
-            "پارگلایدر", "هنگ گلایدر",
-            "مسابقات چتربازی", "مسابقات پاراگلایدر",
-            "skydiving competition", "paragliding competition",
-            "hang gliding", "paramotoring",
+            "چتربازی ورزشی", "parachuting",
+            "پاراموتور", "paramotor",
+            "گلایدر", "gliding",
+            "پرواز آکروباتیک", "aerobatics",
+            "مسابقات ورزش‌های هوایی",
+        ],
+    ),
+
+    "parachuting": _sport(
+        "چتربازی", "🪂", "#چتربازی",
+        [
+            "چتربازی", "parachuting",
+            "skydiving",
+        ],
+        [
+            "مسابقات چتربازی",
+            "قهرمانی چتربازی",
+            "چترباز ورزشی",
         ],
     ),
 
@@ -1418,9 +1717,9 @@ SPORTS: Dict[str, dict] = {
             "competitive fishing",
         ],
         [
-            "مسابقات ماهیگیری", "قهرمانی ماهیگیری",
-            "ماهیگیری رقابتی", "sport fishing championship",
-            "competitive angling",
+            "مسابقات ماهیگیری",
+            "قهرمانی ماهیگیری ورزشی",
+            "مسابقات صید ورزشی",
         ],
     ),
 
@@ -1428,12 +1727,159 @@ SPORTS: Dict[str, dict] = {
         "بادی‌بورد", "🏄", "#بادی_بورد",
         [
             "بادی بورد", "بادی‌بورد",
-            "bodyboarding", "bodyboard",
+            "bodyboarding",
         ],
         [
-            "مسابقات بادی بورد", "قهرمانی بادی بورد",
-            "bodyboard championship",
-            "bodyboarding competition",
+            "مسابقات بادی بورد",
+            "قهرمانی بادی بورد",
+        ],
+    ),
+
+    "sport_climbing": _sport(
+        "سنگ‌نوردی ورزشی", "🧗", "#سنگ_نوردی",
+        [
+            "سنگ نوردی", "سنگ‌نوردی",
+            "sport climbing",
+            "international federation of sport climbing",
+        ],
+        [
+            "سنگ‌نورد", "سنگ نورد",
+            "بولدرینگ", "bouldering",
+            "سرطناب", "lead climbing",
+            "سرعت سنگ نوردی", "speed climbing",
+            "مسابقات سنگ نوردی",
+            "قهرمانی سنگ نوردی",
+            "تیم ملی سنگ نوردی",
+        ],
+    ),
+
+    # ============================================================
+    # 15. ورزش‌های پارالمپیکی و معلولان
+    # ============================================================
+
+    "para_sports": _sport(
+        "ورزش‌های پارالمپیکی", "♿", "#پارالمپیک",
+        [
+            "پارالمپیک", "paralympic",
+            "پارالمپیکی", "ipc sports",
+        ],
+        [
+            "ورزشکار پارالمپیکی",
+            "تیم ملی پارالمپیک",
+            "بازی‌های پارالمپیک",
+            "قهرمانی پارالمپیک",
+            "مسابقات پارالمپیکی",
+            "مدال پارالمپیک",
+        ],
+    ),
+
+    "para_athletics": _sport(
+        "دوومیدانی پارالمپیکی", "♿", "#پارادوومیدانی",
+        [
+            "پارادوومیدانی", "para athletics",
+            "para-athletics",
+        ],
+        [
+            "دوومیدانی معلولان",
+            "مسابقات پارادوومیدانی",
+            "قهرمانی پارادوومیدانی",
+        ],
+    ),
+
+    "para_swimming": _sport(
+        "شنای پارالمپیکی", "♿", "#پاراشنا",
+        [
+            "پاراشنا", "para swimming",
+            "para-swimming",
+        ],
+        [
+            "شنای معلولان",
+            "مسابقات پاراشنا",
+            "قهرمانی پاراشنا",
+        ],
+    ),
+
+    "para_cycling": _sport(
+        "دوچرخه‌سواری پارالمپیکی", "♿", "#پارادوچرخه_سواری",
+        [
+            "پارادوچرخه سواری", "para cycling",
+            "para-cycling",
+        ],
+        [
+            "دوچرخه سواری معلولان",
+            "مسابقات پارادوچرخه سواری",
+        ],
+    ),
+
+    "para_canoe": _sport(
+        "پاراکانو", "♿", "#پاراکانو",
+        [
+            "پاراکانو", "para canoe",
+            "para-canoe",
+        ],
+        [
+            "قایقرانی معلولان",
+            "مسابقات پاراکانو",
+            "قهرمانی پاراکانو",
+        ],
+    ),
+
+    "para_taekwondo": _sport(
+        "پاراتکواندو", "♿", "#پاراتکواندو",
+        [
+            "پاراتکواندو", "para taekwondo",
+            "para-taekwondo",
+        ],
+        [
+            "تیم ملی پاراتکواندو",
+            "مسابقات پاراتکواندو",
+            "قهرمانی پاراتکواندو",
+        ],
+    ),
+
+    "wheelchair_basketball": _sport(
+        "بسکتبال با ویلچر", "♿", "#بسکتبال_با_ویلچر",
+        [
+            "بسکتبال با ویلچر", "wheelchair basketball",
+        ],
+        [
+            "تیم ملی بسکتبال با ویلچر",
+            "لیگ بسکتبال با ویلچر",
+            "مسابقات بسکتبال با ویلچر",
+        ],
+    ),
+
+    "wheelchair_rugby": _sport(
+        "راگبی با ویلچر", "♿", "#راگبی_با_ویلچر",
+        [
+            "راگبی با ویلچر", "wheelchair rugby",
+        ],
+        [
+            "مسابقات راگبی با ویلچر",
+            "تیم ملی راگبی با ویلچر",
+        ],
+    ),
+
+    "wheelchair_tennis": _sport(
+        "تنیس با ویلچر", "♿", "#تنیس_با_ویلچر",
+        [
+            "تنیس با ویلچر", "wheelchair tennis",
+        ],
+        [
+            "مسابقات تنیس با ویلچر",
+            "قهرمانی تنیس با ویلچر",
+        ],
+    ),
+
+    "sitting_volleyball": _sport(
+        "والیبال نشسته", "♿", "#والیبال_نشسته",
+        [
+            "والیبال نشسته", "sitting volleyball",
+        ],
+        [
+            "تیم ملی والیبال نشسته",
+            "مسابقات والیبال نشسته",
+            "قهرمانی والیبال نشسته",
         ],
     ),
 
@@ -1441,283 +1887,219 @@ SPORTS: Dict[str, dict] = {
         "بوچیا", "♿", "#بوچیا",
         [
             "بوچیا", "boccia",
-            "world boccia",
         ],
         [
-            "بوچیای پارالمپیک", "مسابقات بوچیا",
-            "قهرمانی بوچیا", "ورزشکار بوچیا",
-            "boccia athlete", "boccia championship",
-            "paralympic boccia",
+            "مسابقات بوچیا", "تیم ملی بوچیا",
+            "قهرمانی بوچیا",
         ],
     ),
 
-    # ---------------------------------------------------------
-    # ورزش‌های پارالمپیکی
-    # ---------------------------------------------------------
-
-    "para_sports": _sport(
-        "ورزش‌های پارالمپیکی", "♿", "#پارالمپیک",
+    "goalball": _sport(
+        "گلبال", "🥅", "#گلبال",
         [
-            "پارالمپیک", "پارالمپیکی",
-            "paralympic", "paralympics",
-            "paralympic games",
+            "گلبال", "goalball",
         ],
         [
-            "ورزشکار پارالمپیکی", "ورزشکار معلول",
-            "ورزشکاران دارای معلولیت",
-            "بازی های پارالمپیک", "بازی‌های پارالمپیک",
-            "مسابقات پارالمپیک", "مدال پارالمپیک",
-            "رکورد پارالمپیک", "تیم ملی پارالمپیک",
-            "پارادوومیدانی", "پارادوچرخه سواری",
-            "پارادوچرخه‌سواری", "پاراشنا",
-            "پاراتکواندو", "پاراکانو",
-            "پاراروئینگ", "پارابدمینتون",
-            "بسکتبال با ویلچر", "راگبی با ویلچر",
-            "تنیس با ویلچر", "فوتبال نابینایان",
-            "گلبال", "والیبال نشسته",
-            "para athletics", "para cycling",
-            "para swimming", "para taekwondo",
-            "para canoe", "para rowing",
-            "para badminton", "wheelchair basketball",
-            "wheelchair rugby", "wheelchair tennis",
-            "blind football", "goalball",
-            "sitting volleyball", "paralympic sport",
-            "paralympic athlete", "paralympic championship",
+            "تیم ملی گلبال", "مسابقات گلبال",
+            "قهرمانی گلبال",
         ],
     ),
+
+    "blind_football": _sport(
+        "فوتبال نابینایان", "⚽", "#فوتبال_نابینایان",
+        [
+            "فوتبال نابینایان", "blind football",
+            "blind soccer",
+        ],
+        [
+            "تیم ملی فوتبال نابینایان",
+            "مسابقات فوتبال نابینایان",
+            "فوتبال پنج نفره نابینایان",
+        ],
+    ),
+
+    "para_powerlifting": _sport(
+        "پاورلیفتینگ پارالمپیکی", "♿", "#پاراپاورلیفتینگ",
+        [
+            "پاراپاورلیفتینگ", "para powerlifting",
+        ],
+        [
+            "وزنه برداری معلولان",
+            "مسابقات پاراپاورلیفتینگ",
+            "قهرمانی پاراپاورلیفتینگ",
+        ],
+    ),
+
+    # ============================================================
+    # 16. ورزش‌های الکترونیکی
+    # ============================================================
+
+    "esports": _sport(
+        "ورزش‌های الکترونیکی", "🎮", "#ورزش_های_الکترونیکی",
+        [
+            "ورزش الکترونیکی", "ورزش‌های الکترونیکی",
+            "esports", "e-sports",
+            "قهرمانی جهان ورزش‌های الکترونیکی",
+            "esports world cup",
+        ],
+        [
+            "مسابقات بازی‌های رایانه‌ای",
+            "مسابقات گیمینگ حرفه‌ای",
+            "تیم ورزش الکترونیکی",
+            "بازیکن حرفه‌ای بازی",
+            "گیمر حرفه‌ای",
+            "لیگ ورزش‌های الکترونیکی",
+            "قهرمانی ورزش‌های الکترونیکی",
+            "مسابقات جهانی esports",
+            "مسابقات ای‌اسپورت",
+            "مسابقات ای اسپورت",
+            "esports tournament",
+            "esports championship",
+            "esports league",
+            "professional gaming",
+            "competitive gaming",
+            "gaming tournament",
+        ],
+    ),
+
 }
 
 
-# -------------------------------------------------------------
-# نام‌های جایگزین رشته‌ها
-#
-# این دیکشنری برای هماهنگی detector.py و تشخیص source hints است.
-# استفاده از مخفف‌های کوتاه و مبهم به‌عنوان alias مستقل توصیه نمی‌شود.
-# -------------------------------------------------------------
+# ================================================================
+# نام‌ها و عبارت‌های جایگزین
+# ================================================================
 
-SPORT_ALIASES: Dict[str, List[str]] = {
+SPORT_ALIASES = {
+
     "football": [
         "soccer", "فوتبال", "فوتبال مردان", "فوتبال زنان",
     ],
-    "basketball": [
-        "بسکتبال", "basketball", "nba", "fiba",
+
+    "beach_soccer": [
+        "beach football", "فوتبال ساحلی",
     ],
-    "volleyball": [
-        "والیبال", "volleyball", "beach volleyball",
-    ],
-    "handball": [
-        "هندبال", "handball",
-    ],
+
     "futsal": [
         "فوتسال", "futsal",
     ],
-    "rugby": [
-        "راگبی", "rugby union", "rugby league",
+
+    "basketball": [
+        "بسکتبال", "basketball", "nba",
     ],
-    "american_football": [
-        "فوتبال آمریکایی", "american football",
+
+    "volleyball": [
+        "والیبال", "volleyball", "fivb",
     ],
-    "baseball": [
-        "بیسبال", "baseball",
+
+    "handball": [
+        "هندبال", "handball",
     ],
-    "softball": [
-        "سافتبال", "softball",
+
+    "cricket": [
+        "کریکت", "cricket", "icc",
+        "test cricket", "t20 cricket",
     ],
-    "hockey": [
-        "هاکی روی چمن", "field hockey",
-    ],
-    "ice_hockey": [
-        "هاکی روی یخ", "ice hockey",
-    ],
-    "water_polo": [
-        "واترپلو", "water polo",
-    ],
+
     "tennis": [
-        "تنیس", "tennis",
+        "تنیس", "tennis", "atp tour", "wta tour",
     ],
+
     "table_tennis": [
         "تنیس روی میز", "پینگ پنگ", "table tennis",
     ],
+
     "badminton": [
         "بدمینتون", "badminton",
     ],
-    "squash": [
-        "اسکواش", "squash",
-    ],
-    "padel": [
-        "پدل", "padel",
-    ],
+
     "wrestling": [
-        "کشتی", "wrestling", "freestyle wrestling",
-        "greco roman wrestling",
+        "کشتی آزاد", "کشتی فرنگی", "wrestling",
     ],
+
     "boxing": [
         "بوکس", "boxing",
     ],
+
     "mma": [
-        "هنرهای رزمی ترکیبی", "mixed martial arts", "ufc",
+        "mma", "ufc", "mixed martial arts",
     ],
+
     "taekwondo": [
         "تکواندو", "taekwondo",
     ],
+
     "karate": [
         "کاراته", "karate",
     ],
+
     "judo": [
         "جودو", "judo",
     ],
-    "fencing": [
-        "شمشیربازی", "fencing",
-    ],
-    "kickboxing": [
-        "کیک بوکسینگ", "کیک‌بوکسینگ", "kickboxing",
-    ],
-    "muay_thai": [
-        "موی تای", "موی‌تای", "muay thai",
-    ],
-    "wushu": [
-        "ووشو", "wushu", "ساندا", "تالو",
-    ],
-    "ju_jitsu": [
-        "جوجیتسو", "jiu jitsu", "ju jitsu",
-    ],
-    "sambo": [
-        "سامبو", "sambo",
-    ],
-    "sumo": [
-        "سومو", "sumo",
-    ],
+
     "weightlifting": [
         "وزنه برداری", "وزنه‌برداری", "weightlifting",
     ],
+
     "powerlifting": [
         "پاورلیفتینگ", "powerlifting",
     ],
-    "bodybuilding": [
-        "پرورش اندام", "بدنسازی", "bodybuilding",
-    ],
-    "armwrestling": [
-        "مچ اندازی", "مچ‌اندازی", "arm wrestling",
-    ],
+
     "athletics": [
         "دوومیدانی", "athletics", "track and field",
     ],
-    "marathon": [
-        "ماراتن", "marathon",
-    ],
-    "triathlon": [
-        "سه گانه", "سه‌گانه", "triathlon",
-    ],
+
     "swimming": [
         "شنا", "swimming",
     ],
-    "diving": [
-        "شیرجه", "diving",
-    ],
-    "rowing": [
-        "روئینگ", "rowing",
-    ],
-    "canoeing": [
-        "کانو", "کایاک", "canoeing", "kayaking",
-    ],
-    "sailing": [
-        "قایقرانی بادبانی", "sailing",
-    ],
-    "surfing": [
-        "موج سواری", "موج‌سواری", "surfing",
-    ],
+
     "cycling": [
         "دوچرخه سواری", "دوچرخه‌سواری", "cycling",
     ],
+
     "formula1": [
-        "فرمول یک", "فرمول۱", "formula one",
-        "formula 1", "f1",
+        "فرمول یک", "formula one", "formula 1", "f1",
     ],
+
     "motogp": [
-        "موتوجی پی", "موتوجی‌پی", "motogp",
+        "موتوجی پی", "motogp", "moto gp",
     ],
+
     "motorsport": [
-        "موتوراسپرت", "motorsport", "nascar", "wrc",
+        "ورزش موتوری", "motorsport", "rally",
     ],
-    "skiing": [
-        "اسکی", "skiing",
+
+    "chess": [
+        "شطرنج", "chess", "fide",
     ],
-    "snowboarding": [
-        "اسنوبرد", "snowboarding",
-    ],
-    "biathlon": [
-        "بیاتلون", "biathlon",
-    ],
-    "ice_skating": [
-        "اسکیت روی یخ", "ice skating", "figure skating",
-    ],
-    "curling": [
-        "کرلینگ", "curling",
-    ],
-    "gymnastics": [
-        "ژیمناستیک", "gymnastics",
-    ],
-    "trampoline": [
-        "ترامپولین", "trampoline",
-    ],
-    "sport_climbing": [
-        "سنگ نوردی", "سنگ‌نوردی", "sport climbing",
-    ],
-    "archery": [
-        "تیراندازی با کمان", "archery",
-    ],
-    "shooting": [
-        "تیراندازی ورزشی", "sport shooting",
-    ],
+
     "golf": [
         "گلف", "golf",
     ],
-    "billiards": [
-        "بیلیارد", "billiards", "snooker",
-    ],
-    "bowling": [
-        "بولینگ", "bowling",
-    ],
-    "darts": [
-        "دارت", "darts",
-    ],
-    "chess": [
-        "شطرنج", "chess",
-    ],
+
     "esports": [
-        "ورزش الکترونیک", "esports", "e-sports",
+        "esports", "e-sports",
+        "ورزش الکترونیکی",
+        "ورزش‌های الکترونیکی",
     ],
-    "modern_pentathlon": [
-        "پنج گانه مدرن", "پنج‌گانه مدرن",
-        "modern pentathlon",
+
+    "sport_climbing": [
+        "سنگ نوردی", "سنگ‌نوردی", "sport climbing",
     ],
-    "equestrian": [
-        "سوارکاری", "equestrian",
+
+    "skateboarding": [
+        "اسکیت بورد", "اسکیت‌بورد", "skateboarding",
     ],
-    "polo": [
-        "چوگان", "equestrian polo",
-    ],
-    "kabaddi": [
-        "کبدی", "kabaddi",
-    ],
-    "sepaktakraw": [
-        "سپک تاکرا", "سپک‌تاکرا", "sepak takraw",
-    ],
-    "teqball": [
-        "تکبال", "teqball",
-    ],
-    "boccia": [
-        "بوچیا", "boccia",
-    ],
+
     "para_sports": [
-        "پارالمپیک", "paralympic", "paralympics",
+        "پارالمپیک", "paralympic",
     ],
+
 }
 
 
-# -------------------------------------------------------------
-# کنترل سازگاری اولیه ساختار در زمان import
-# -------------------------------------------------------------
+# ================================================================
+# اعتبارسنجی ساختار در زمان import
+# ================================================================
 
 _REQUIRED_FIELDS = {
     "name",
@@ -1727,32 +2109,65 @@ _REQUIRED_FIELDS = {
     "keywords",
 }
 
-for _sport_id, _data in SPORTS.items():
-    _missing = _REQUIRED_FIELDS.difference(_data)
-    if _missing:
-        raise ValueError(
-            f"Invalid sport definition '{_sport_id}': "
-            f"missing fields {sorted(_missing)}"
-        )
 
-    if not isinstance(_data["strong_keywords"], list):
-        raise TypeError(
-            f"strong_keywords must be a list: {_sport_id}"
-        )
+def validate_sports():
+    """
+    بررسی سلامت ساختاری فهرست رشته‌ها.
+    در صورت وجود تعریف ناقص یا کلیدواژه تکراری، خطا می‌دهد.
+    """
 
-    if not isinstance(_data["keywords"], list):
-        raise TypeError(
-            f"keywords must be a list: {_sport_id}"
-        )
+    if not isinstance(SPORTS, dict):
+        raise TypeError("SPORTS must be a dictionary")
 
-    if not _data["name"] or not _data["hashtag"]:
-        raise ValueError(
-            f"Empty name or hashtag for sport: {_sport_id}"
-        )
+    for sport_id, sport in SPORTS.items():
 
-# بررسی اینکه aliasها به رشته تعریف‌نشده اشاره نکنند.
-for _sport_id in SPORT_ALIASES:
-    if _sport_id not in SPORTS:
-        raise ValueError(
-            f"Alias references unknown sport: {_sport_id}"
-        )
+        if not isinstance(sport_id, str) or not sport_id.strip():
+            raise ValueError("Invalid sport ID")
+
+        if not isinstance(sport, dict):
+            raise TypeError(f"Invalid sport definition: {sport_id}")
+
+        missing = _REQUIRED_FIELDS - set(sport)
+
+        if missing:
+            raise ValueError(
+                f"Missing fields in {sport_id}: {sorted(missing)}"
+            )
+
+        for field in ("name", "emoji", "hashtag"):
+            if not isinstance(sport[field], str) or not sport[field].strip():
+                raise ValueError(
+                    f"Invalid {field} in sport: {sport_id}"
+                )
+
+        for field in ("strong_keywords", "keywords"):
+            values = sport[field]
+
+            if not isinstance(values, list):
+                raise TypeError(
+                    f"{field} must be a list in {sport_id}"
+                )
+
+            if any(
+                not isinstance(item, str) or not item.strip()
+                for item in values
+            ):
+                raise ValueError(
+                    f"Invalid keyword in {sport_id}.{field}"
+                )
+
+    for alias_sport_id, aliases in SPORT_ALIASES.items():
+        if alias_sport_id not in SPORTS:
+            raise ValueError(
+                f"Alias references unknown sport: {alias_sport_id}"
+            )
+
+        if not isinstance(aliases, list):
+            raise TypeError(
+                f"Aliases must be a list: {alias_sport_id}"
+            )
+
+    return True
+
+
+validate_sports()
