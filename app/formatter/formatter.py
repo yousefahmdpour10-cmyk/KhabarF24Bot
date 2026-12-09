@@ -1,3 +1,4 @@
+
 """
 Smart Formatter Manager
 """
@@ -9,6 +10,7 @@ from app.formatter.templates.iran import IranTemplate
 from app.formatter.templates.politics import PoliticsTemplate
 from app.formatter.templates.economy import EconomyTemplate
 from app.formatter.templates.technology import TechnologyTemplate
+from app.formatter.templates.gaming import GamingTemplate
 from app.formatter.templates.health import HealthTemplate
 from app.formatter.templates.sport import SportTemplate
 from app.formatter.templates.weather import WeatherTemplate
@@ -23,6 +25,7 @@ class Formatter:
             "politics": PoliticsTemplate(),
             "economy": EconomyTemplate(),
             "technology": TechnologyTemplate(),
+            "gaming": GamingTemplate(),
             "health": HealthTemplate(),
             "sport": SportTemplate(),
             "weather": WeatherTemplate(),
