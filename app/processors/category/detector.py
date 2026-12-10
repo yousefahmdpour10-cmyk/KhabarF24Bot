@@ -13,6 +13,7 @@ politics, economy, technology, health, weather, gaming, iran, sport
 - ایران یک زمینه جغرافیایی است و نباید موضوع اصلی خبر را بپوشاند.
 - تشخیص رشته ورزشی بر عهده SportDetector است.
 - اخبار صنعت بازی باید از اخبار عمومی فناوری تفکیک شوند.
+- اشاره سیاسی در یک خبر تخصصی، لزوماً موضوع اصلی خبر را سیاسی نمی‌کند.
 """
 
 import re
@@ -28,9 +29,6 @@ from app.utils.text_matching import keyword_in_text
 MIN_CATEGORY_SCORE = 2
 MAX_CATEGORY_SCORE = 20
 
-# ترتیب در تساوی امتیازها استفاده می‌شود.
-# gaming قبل از technology قرار گرفته تا در خبرهای
-# تخصصی صنعت بازی، دسته بازی اولویت داشته باشد.
 CATEGORY_PRIORITY = (
     "politics",
     "economy",
@@ -42,8 +40,6 @@ CATEGORY_PRIORITY = (
     "iran",
 )
 
-# دسته‌های موضوعی که در صورت وجود شواهد معتبر،
-# بر دسته جغرافیایی ایران اولویت دارند.
 SUBJECT_CATEGORIES = {
     "politics",
     "economy",
@@ -54,8 +50,7 @@ SUBJECT_CATEGORIES = {
     "sport",
 }
 
-# کلمات ضعیف سیاسی؛ حضور نام کشور یا سیاستمدار به‌تنهایی
-# نباید هر خبری را سیاسی کند.
+# اشاره‌های سیاسی ضعیف؛ به‌تنهایی برای سیاسی شدن کافی نیستند.
 WEAK_POLITICAL_KEYWORDS = {
     "اسرائیل",
     "فلسطین",
@@ -74,6 +69,7 @@ WEAK_POLITICAL_KEYWORDS = {
     "خامنه ای",
     "رهبر انقلاب",
     "israel",
+    "palestine",
     "gaza",
     "hamas",
     "hezbollah",
@@ -83,9 +79,10 @@ WEAK_POLITICAL_KEYWORDS = {
     "netanyahu",
     "putin",
     "zelensky",
+    "bds",
 }
 
-# نشانه‌های قوی موضوع سیاسی
+# نشانه‌های سیاسی قوی.
 STRONG_POLITICAL_KEYWORDS = {
     "رئیس جمهور",
     "رئیس جمهوری",
@@ -141,6 +138,157 @@ STRONG_POLITICAL_KEYWORDS = {
     "state of emergency",
 }
 
+# نشانه‌های سیاسی محوری؛ وجود این موارد نشان می‌دهد
+# احتمالاً خود رویداد سیاسی، موضوع اصلی خبر است.
+CORE_POLITICAL_KEYWORDS = {
+    "رئیس جمهور",
+    "رئیس جمهوری",
+    "نخست وزیر",
+    "وزیر خارجه",
+    "وزیر امور خارجه",
+    "انتخابات",
+    "انتخابات ریاست جمهوری",
+    "پارلمان",
+    "مجلس",
+    "کابینه",
+    "مذاکرات",
+    "مذاکرات هسته ای",
+    "دیپلماسی",
+    "قطعنامه",
+    "سازمان ملل",
+    "شورای امنیت",
+    "ناتو",
+    "آتش بس",
+    "حمله نظامی",
+    "حمله هوایی",
+    "حمله موشکی",
+    "حمله پهپادی",
+    "درگیری نظامی",
+    "درگیری مسلحانه",
+    "عملیات نظامی",
+    "موشک بالستیک",
+    "پدافند هوایی",
+    "حکومت نظامی",
+    "بحران سیاسی",
+    "بحران دیپلماتیک",
+    "president",
+    "prime minister",
+    "foreign minister",
+    "foreign ministry",
+    "election",
+    "parliament",
+    "government",
+    "diplomacy",
+    "united nations",
+    "security council",
+    "ceasefire",
+    "military attack",
+    "airstrike",
+    "missile attack",
+    "armed conflict",
+    "military conflict",
+    "state of emergency",
+}
+
+# نشانه‌های مکمل صنعت بازی.
+# این موارد به‌تنهایی دسته gaming ایجاد نمی‌کنند؛
+# باید همراه با شواهد اصلی بازی باشند.
+GAMING_CONTEXT_KEYWORDS = {
+    "بازی",
+    "بازی جدید",
+    "بازی ویدیویی",
+    "بازی ویدئویی",
+    "بازی رایانه ای",
+    "بازی کنسولی",
+    "صنعت بازی",
+    "صنعت گیم",
+    "بازی سازی",
+    "بازی ساز",
+    "توسعه دهنده",
+    "توسعه دهنده بازی",
+    "ناشر",
+    "ناشر بازی",
+    "استودیو",
+    "استودیوی بازی سازی",
+    "شخصیت بازی",
+    "شخصیت ها",
+    "حالت بازی",
+    "مراحل بازی",
+    "گیم پلی",
+    "گیمینگ",
+    "کنسول",
+    "بازی موبایلی",
+    "بازی آنلاین",
+    "video game",
+    "video games",
+    "game",
+    "gaming",
+    "game developer",
+    "game development",
+    "game studio",
+    "game publisher",
+    "publisher",
+    "developer",
+    "gaming studio",
+    "character",
+    "characters",
+    "game mode",
+    "gameplay",
+    "console game",
+    "game industry",
+}
+
+# نشانه‌های اختصاصی و قوی صنعت بازی.
+GAMING_STRONG_KEYWORDS = {
+    "بازی ویدیویی",
+    "بازی ویدئویی",
+    "بازی رایانه ای",
+    "بازی کنسولی",
+    "صنعت بازی",
+    "صنعت گیم",
+    "بازی سازی",
+    "بازی ساز",
+    "گیم پلی",
+    "گیمینگ",
+    "video game",
+    "video games",
+    "gaming",
+    "game industry",
+    "game developer",
+    "game development",
+    "game studio",
+    "game publisher",
+    "gameplay",
+    "xbox",
+    "ایکس باکس",
+    "playstation",
+    "پلی استیشن",
+    "nintendo",
+    "نینتندو",
+    "steam",
+    "استیم",
+    "epic games",
+    "اپیک گیمز",
+    "rockstar games",
+    "راک استار",
+    "ubisoft",
+    "یوبی سافت",
+    "capcom",
+    "کپکام",
+    "ea sports",
+    "electronic arts",
+    "bandai namco",
+    "square enix",
+    "sega",
+    "konami",
+    "activision",
+    "bethesda",
+    "take two",
+    "compile heart",
+    "idea factory",
+    "sting",
+}
+
 
 def normalize_text(value) -> str:
     """نرمال‌سازی متن فارسی و انگلیسی."""
@@ -190,12 +338,7 @@ def normalized_keyword_match(keyword: str, text: str) -> bool:
 
 
 def normalize_source_hints(value) -> set:
-    """
-    تبدیل source_category_hint به مجموعه‌ای از دسته‌ها.
-
-    ورودی می‌تواند رشته، لیست، tuple، set یا دیکشنری باشد.
-    رشته به‌اشتباه به حروف جداگانه تبدیل نمی‌شود.
-    """
+    """تبدیل source_category_hint به مجموعه دسته‌ها."""
 
     if not value:
         return set()
@@ -248,14 +391,31 @@ def unique_keywords(keywords) -> list:
     return result
 
 
+def find_matches(keywords, text):
+    """برگرداندن کلیدواژه‌های پیدا شده در متن."""
+
+    matches = set()
+
+    for keyword in keywords:
+        normalized = normalize_text(keyword)
+
+        if normalized and normalized_keyword_match(
+            normalized,
+            text,
+        ):
+            matches.add(normalized)
+
+    return matches
+
+
 class CategoryDetector:
     """تشخیص دسته اصلی خبر."""
 
     async def process(self, news: RawNews) -> RawNews:
 
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
         # مرحله اول: تشخیص معتبر ورزش
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
 
         detected_sport = getattr(news, "sport", None)
 
@@ -278,9 +438,9 @@ class CategoryDetector:
 
             return news
 
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
         # متن خبر
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
 
         title = getattr(news, "title", "") or ""
         summary = getattr(news, "summary", "") or ""
@@ -291,18 +451,16 @@ class CategoryDetector:
 
         normalized_primary = normalize_text(primary_text)
         normalized_full = normalize_text(full_text)
+        normalized_title = normalize_text(title)
 
         scores = defaultdict(int)
         matched_keywords = defaultdict(list)
 
-        # --------------------------------------------------------------
-        # امتیازدهی متن
-        #
+        # ----------------------------------------------------------
+        # امتیازدهی عادی دسته‌ها
         # عنوان و خلاصه: 2 امتیاز
         # متن کامل: 1 امتیاز
-        #
-        # هر کلیدواژه در هر دسته فقط یک بار امتیاز می‌گیرد.
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
 
         for category, keywords in CATEGORY_KEYWORDS.items():
 
@@ -339,14 +497,147 @@ class CategoryDetector:
                 MAX_CATEGORY_SCORE,
             )
 
-        # --------------------------------------------------------------
-        # جلوگیری از سیاسی شدن خبر صرفاً با نام کشور یا سیاستمدار
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
+        # تشخیص تخصصی صنعت بازی
+        # ----------------------------------------------------------
 
-        political_matches = {
-            normalize_text(item)
-            for item in matched_keywords.get("politics", [])
-        }
+        gaming_strong_primary = find_matches(
+            GAMING_STRONG_KEYWORDS,
+            normalized_primary,
+        )
+
+        gaming_strong_full = find_matches(
+            GAMING_STRONG_KEYWORDS,
+            normalized_full,
+        )
+
+        gaming_context_primary = find_matches(
+            GAMING_CONTEXT_KEYWORDS,
+            normalized_primary,
+        )
+
+        gaming_context_full = find_matches(
+            GAMING_CONTEXT_KEYWORDS,
+            normalized_full,
+        )
+
+        # شواهد اصلی بازی در عنوان و خلاصه اهمیت بیشتری دارند.
+        gaming_evidence = len(gaming_strong_primary) * 3
+
+        # شواهد متن کامل وزن کمتری دارند.
+        if not gaming_strong_primary:
+            gaming_evidence += len(gaming_strong_full)
+
+        # وجود چند نشانه مکمل، تشخیص بازی را تقویت می‌کند.
+        if gaming_context_primary:
+            gaming_evidence += min(
+                len(gaming_context_primary),
+                3,
+            )
+
+        elif gaming_context_full:
+            gaming_evidence += 1
+
+        # اگر عنوان صریحاً درباره بازی باشد و متن هم
+        # نشانه‌های توسعه‌دهنده، ناشر یا شخصیت‌ها داشته باشد،
+        # خبر به‌احتمال زیاد درباره صنعت بازی است.
+        title_has_game = bool(
+            find_matches(
+                {
+                    "بازی",
+                    "بازی جدید",
+                    "بازی ویدیویی",
+                    "بازی ویدئویی",
+                    "video game",
+                    "video games",
+                    "game",
+                    "gaming",
+                },
+                normalized_title,
+            )
+        )
+
+        has_game_industry_context = bool(
+            find_matches(
+                {
+                    "توسعه دهنده",
+                    "توسعه دهنده بازی",
+                    "ناشر",
+                    "ناشر بازی",
+                    "استودیو",
+                    "استودیوی بازی سازی",
+                    "شخصیت بازی",
+                    "شخصیت ها",
+                    "حالت بازی",
+                    "گیم پلی",
+                    "game developer",
+                    "game development",
+                    "game studio",
+                    "game publisher",
+                    "character",
+                    "characters",
+                    "game mode",
+                    "gameplay",
+                },
+                normalized_primary,
+            )
+        )
+
+        if title_has_game and has_game_industry_context:
+            gaming_evidence += 5
+
+        # نام شرکت‌های شناخته‌شده بازی‌سازی در متن عنوان و خلاصه
+        # به تشخیص خبرهای مربوط به بازی کمک می‌کند.
+        if gaming_strong_primary:
+            scores["gaming"] += min(
+                len(gaming_strong_primary) * 2,
+                8,
+            )
+
+        elif gaming_strong_full:
+            scores["gaming"] += min(
+                len(gaming_strong_full),
+                4,
+            )
+
+        scores["gaming"] = min(
+            scores["gaming"],
+            MAX_CATEGORY_SCORE,
+        )
+
+        # وقتی چند نشانه مستقل بازی وجود دارد،
+        # دسته gaming باید شواهد کافی برای رقابت داشته باشد.
+        if gaming_evidence >= 5:
+            scores["gaming"] = max(
+                scores["gaming"],
+                min(gaming_evidence, 12),
+            )
+
+        if gaming_strong_primary:
+            matched_keywords["gaming"].extend(
+                sorted(gaming_strong_primary)
+            )
+
+        if gaming_context_primary:
+            matched_keywords["gaming"].extend(
+                sorted(gaming_context_primary)
+            )
+
+        # ----------------------------------------------------------
+        # جلوگیری از سیاسی شدن خبرهای تخصصی بازی
+        # ----------------------------------------------------------
+
+        political_matches = find_matches(
+            CATEGORY_KEYWORDS.get("politics", []),
+            normalized_primary,
+        )
+
+        political_matches.update(
+            find_matches(
+                CATEGORY_KEYWORDS.get("politics", []),
+                normalized_full,
+            )
+        )
 
         weak_matches = {
             normalize_text(item)
@@ -358,6 +649,11 @@ class CategoryDetector:
             for item in STRONG_POLITICAL_KEYWORDS
         }
 
+        core_political_matches = find_matches(
+            CORE_POLITICAL_KEYWORDS,
+            normalized_primary,
+        )
+
         has_weak_political_match = bool(
             political_matches & weak_matches
         )
@@ -366,22 +662,38 @@ class CategoryDetector:
             political_matches & strong_matches
         )
 
-        if (
+        has_core_political_event = bool(
+            core_political_matches
+        )
+
+        # اگر خبر شواهد قوی صنعت بازی دارد و موضوع محوری
+        # آن یک رویداد سیاسی واقعی نیست، اشاره سیاسی فرعی
+        # نباید دسته gaming را کنار بزند.
+        is_primary_gaming_story = (
+            scores["gaming"] >= 5
+            and gaming_evidence >= 5
+            and not has_core_political_event
+        )
+
+        if is_primary_gaming_story:
+            scores["politics"] = 0
+
+        elif (
             has_weak_political_match
             and not has_strong_political_match
         ):
             scores["politics"] = 0
 
-        # --------------------------------------------------------------
-        # source hints فقط برای حل تساوی استفاده می‌شوند.
-        # هیچ امتیاز مستقلی به دسته اضافه نمی‌کنند.
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
+        # source hints فقط برای حل تساوی
+        # ----------------------------------------------------------
 
         source_hints = normalize_source_hints(
             getattr(news, "source_category_hint", None)
         )
 
         valid_categories = set(CATEGORY_KEYWORDS.keys())
+        valid_categories.add("gaming")
 
         normalized_hints = {
             hint
@@ -389,9 +701,9 @@ class CategoryDetector:
             if hint in valid_categories
         }
 
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
         # حذف دسته‌هایی که شواهد کافی ندارند
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
 
         valid_scores = {
             category: score
@@ -399,12 +711,9 @@ class CategoryDetector:
             if score >= MIN_CATEGORY_SCORE
         }
 
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
         # ایران موضوع جغرافیایی است.
-        #
-        # اگر یک دسته موضوعی معتبر وجود داشته باشد،
-        # ایران نباید صرفاً به دلیل نام کشور یا شهر برنده شود.
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
 
         subject_evidence = {
             category: score
@@ -415,9 +724,9 @@ class CategoryDetector:
         if subject_evidence:
             valid_scores.pop("iran", None)
 
-        # --------------------------------------------------------------
-        # انتخاب دسته با امتیاز بیشتر
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
+        # انتخاب دسته نهایی
+        # ----------------------------------------------------------
 
         final_category = "general"
 
@@ -431,8 +740,6 @@ class CategoryDetector:
                 if score == best_score
             }
 
-            # اگر چند دسته امتیاز برابر داشته باشند،
-            # hint فقط بین همان دسته‌های دارای شواهد انتخاب می‌کند.
             hinted_ties = tied_categories & normalized_hints
 
             if len(hinted_ties) == 1:
@@ -448,29 +755,24 @@ class CategoryDetector:
                     sorted(tied_categories)[0],
                 )
 
-        # --------------------------------------------------------------
-        # fallback
-        #
-        # source hint به‌تنهایی هرگز دسته ایجاد نمی‌کند.
-        # --------------------------------------------------------------
-
-        if final_category == "general":
-            final_category = "general"
-
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
         # ثبت نتیجه
-        # --------------------------------------------------------------
+        # ----------------------------------------------------------
 
         news.category = final_category
 
         logger.info(
             "CATEGORY | category=%s | scores=%s | "
-            "source_hints=%s | matched=%s",
+            "gaming_evidence=%s | gaming_primary=%s | "
+            "political_core=%s | source_hints=%s | matched=%s",
             final_category,
             dict(scores),
+            gaming_evidence,
+            is_primary_gaming_story,
+            sorted(core_political_matches),
             sorted(normalized_hints),
             {
-                category: words[:8]
+                category: words[:12]
                 for category, words in matched_keywords.items()
                 if words
             },
