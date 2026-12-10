@@ -12,8 +12,13 @@ Gemini در همان یک درخواستی که تیتر را می‌سازد م
 import re
 from typing import Dict, List, Optional, Tuple
 
-# فاصله‌ی بین خط‌های پست: "\n\n" = یک خط خالی بین هر دو خط، "\n" = چسبیده
-LINE_SEPARATOR = "\n\n"
+# بین «بخش‌های» پست یک خط خالی؛ خط‌های داخل یک بخش چسبیده‌اند.
+# (برای خط خالی بین تک‌تک خط‌ها LINE_SEPARATOR را "\n\n" کن؛ پست بلندتر می‌شود.)
+BLOCK_SEPARATOR = "\n\n"
+LINE_SEPARATOR = "\n"
+
+# پاس‌گل کنار هر گل؟ (پست را شلوغ می‌کرد؛ خاموش است)
+SHOW_ASSISTS = False
 
 _PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
@@ -249,12 +254,16 @@ def _league_fa(news) -> str:
 # ----------------------------------------------------------------------
 
 def render(news) -> str:
-    """بدنه‌ی پست بازی (بدون سرتیتر، منبع و پاورقی)؛ بدون خط خالی."""
+    """بدنه‌ی پست بازی (بدون سرتیتر، منبع و پاورقی)."""
 
     if getattr(news, "match_phase", None) == "lineup":
-        return _render_lineup(news)
+        blocks = _lineup_blocks(news)
+    else:
+        blocks = _result_blocks(news)
 
-    return _render_result(news)
+    return BLOCK_SEPARATOR.join(
+        LINE_SEPARATOR.join(block) for block in blocks if block
+    )
 
 
 def _stat_value(value: str) -> str:
@@ -269,7 +278,11 @@ def _stat_value(value: str) -> str:
     return value
 
 
-def _render_result(news) -> str:
+# ----------------------------------------------------------------------
+# نتیجه
+# ----------------------------------------------------------------------
+
+def _result_blocks(news) -> List[List[str]]:
     names = getattr(news, "fa_names", None) or {}
     info = getattr(news, "match_info", None) or {}
     flags = _flags(news)
@@ -277,8 +290,7 @@ def _render_result(news) -> str:
     home_en, away_en = info.get("home"), info.get("away")
     home, away = _fa(names, home_en), _fa(names, away_en)
 
-    lines: List[str] = [f"🔥 پایان بازی در {_league_fa(news)}"]
-
+    # ---- ۱) تیتر، نتیجه و خلاصه (چسبیده به هم) ----
     score_parts = [
         flags.get(home_en, ""),
         home,
@@ -288,16 +300,30 @@ def _render_result(news) -> str:
         away,
         flags.get(away_en, ""),
     ]
-    lines.append(" ".join(p for p in score_parts if p))
+
+    head = [
+        f"🔥 پایان بازی در {_league_fa(news)}",
+        " ".join(p for p in score_parts if p),
+    ]
 
     extra = _RESULT_EXTRA_RE.search(str(getattr(news, "result", "") or ""))
 
     if extra:
-        lines.append(f"🔸 {extra.group(1)}")
+        head.append(f"🔸 {extra.group(1)}")
 
-    # ---- گل‌ها (پاس‌گل کنار هر گل) ----
+    summary = str(getattr(news, "match_summary", "") or "").strip()
+
+    if summary:
+        head.append(f"💥 {summary}")
+
+    blocks = [head]
+
+    # ---- ۲) گل‌ها، زیر اسم هر تیم ----
     assists = [parse_event(a) for a in getattr(news, "assists", None) or []]
     assists = [a for a in assists if a]
+
+    by_team: Dict[str, List[str]] = {}
+    own_goals: List[str] = []
 
     for raw in getattr(news, "goals", None) or []:
         goal = parse_event(raw)
@@ -305,37 +331,44 @@ def _render_result(news) -> str:
         if not goal:
             continue
 
-        text = f"⚽ {goal['minute']} {_fa(names, goal['player'])}"
-
-        if goal["team"] and flags.get(goal["team"]):
-            text += f" {flags[goal['team']]}"
+        text = f"{goal['minute']} {_fa(names, goal['player'])}"
 
         if goal["penalty"]:
-            text += " · پنالتی"
-        elif goal["own_goal"]:
-            text += " · گل به خودی"
+            text += " (پنالتی)"
 
-        assist = next(
-            (
-                a for a in assists
-                if a["minute"] == goal["minute"] and a["team"] == goal["team"]
-            ),
-            None,
-        )
+        if SHOW_ASSISTS and not goal["own_goal"]:
+            assist = next(
+                (
+                    a for a in assists
+                    if a["minute"] == goal["minute"] and a["team"] == goal["team"]
+                ),
+                None,
+            )
 
-        if assist and not goal["own_goal"]:
-            assists.remove(assist)
-            text += f" · پاس: {_fa(names, assist['player'])}"
+            if assist:
+                assists.remove(assist)
+                text += f" · 🅰️ {_fa(names, assist['player'])}"
 
-        lines.append(text)
+        if goal["own_goal"]:
+            own_goals.append(f"{text} (گل به خودی)")
+        else:
+            by_team.setdefault(goal["team"], []).append(text)
 
-    # ---- خلاصه‌ی یک‌جمله‌ای ----
-    summary = str(getattr(news, "match_summary", "") or "").strip()
+    goal_lines: List[str] = []
 
-    if summary:
-        lines.append(f"💥 {summary}")
+    for team in [t for t in (home_en, away_en) if t in by_team] + [
+        t for t in by_team if t not in (home_en, away_en)
+    ]:
+        goal_lines.append(f"⚽ {_fa(names, team)}")
+        goal_lines += by_team[team]
 
-    # ---- آمار ----
+    if own_goals:
+        goal_lines.append("⚽ گل به خودی")
+        goal_lines += own_goals
+
+    blocks.append(goal_lines)
+
+    # ---- ۳) آمار ----
     stat_lines = []
 
     for raw in getattr(news, "stats", None) or []:
@@ -347,52 +380,61 @@ def _render_result(news) -> str:
             stat_lines.append(f"{label}: {_stat_value(a)} ─ {_stat_value(b)}")
 
     if stat_lines:
-        lines.append("📊 آمار")
-        lines += stat_lines
+        blocks.append(["📊 آمار"] + stat_lines)
 
-    # ---- کارت‌ها: به تفکیک تیم ----
-    for attr, icon, title in (
-        ("yellow_cards", "🟨", "کارت‌ها"),
-        ("red_cards", "🟥", "کارت قرمز"),
-    ):
-        by_team: Dict[str, List[str]] = {}
+    # ---- ۴) کارت‌ها: قرمز با اسم و تیم؛ زرد فقط شمارش ----
+    card_lines: List[str] = []
 
-        for raw in getattr(news, attr, None) or []:
-            card = parse_event(raw)
+    for raw in getattr(news, "red_cards", None) or []:
+        card = parse_event(raw)
 
-            if card:
-                by_team.setdefault(card["team"], []).append(
-                    f"{_fa(names, card['player'])} {card['minute']}"
-                )
+        if card:
+            team = f" ({_fa(names, card['team'])})" if card["team"] else ""
+            card_lines.append(
+                f"🟥 {_fa(names, card['player'])}{team} {card['minute']}"
+            )
 
-        if by_team:
-            groups = []
+    yellow: Dict[str, int] = {}
 
-            for team in [t for t in (home_en, away_en) if t in by_team] + [
-                t for t in by_team if t not in (home_en, away_en)
-            ]:
-                groups.append(
-                    _with_flag(flags.get(team, ""), " · ".join(by_team[team]))
-                )
+    for raw in getattr(news, "yellow_cards", None) or []:
+        card = parse_event(raw)
 
-            lines.append(f"{icon} {title}")
-            lines.append(" | ".join(groups))
+        if card:
+            yellow[card["team"]] = yellow.get(card["team"], 0) + 1
 
-    # ---- اطلاعات بازی ----
-    lines.append(f"🏆 {_league_fa(news)}")
+    if yellow:
+        counts = [
+            f"{_fa(names, t)} {yellow[t]}"
+            for t in [home_en, away_en]
+            if t in yellow
+        ]
+
+        if counts:
+            card_lines.append("🟨 کارت زرد: " + " ─ ".join(counts))
+
+    blocks.append(card_lines)
+
+    # ---- ۵) اطلاعات بازی ----
+    place = [f"🏆 {_league_fa(news)}"]
 
     if getattr(news, "stadium", None):
-        lines.append(f"🏟️ {_fa(names, news.stadium)}")
+        place.append(f"🏟️ {_fa(names, news.stadium)}")
 
     date = _date_fa(getattr(news, "match_date", None))
 
     if date:
-        lines.append(f"📅 {date}")
+        place.append(f"📅 {date}")
 
-    return LINE_SEPARATOR.join(lines)
+    blocks.append(place)
+
+    return blocks
 
 
-def _render_lineup(news) -> str:
+# ----------------------------------------------------------------------
+# ترکیب
+# ----------------------------------------------------------------------
+
+def _lineup_blocks(news) -> List[List[str]]:
     names = getattr(news, "fa_names", None) or {}
     info = getattr(news, "match_info", None) or {}
     flags = _flags(news)
@@ -400,7 +442,7 @@ def _render_lineup(news) -> str:
     home_en, away_en = info.get("home"), info.get("away")
     home, away = _fa(names, home_en), _fa(names, away_en)
 
-    lines: List[str] = [
+    head = [
         f"🔥 ترکیب اصلی {home} و {away} اعلام شد",
         f"🏆 {_league_fa(news)} · ترکیب اصلی",
         f"{_with_flag(flags.get(home_en, ''), home)} 🆚 "
@@ -408,14 +450,15 @@ def _render_lineup(news) -> str:
     ]
 
     if getattr(news, "match_time", None):
-        lines.append(f"🕒 {digits(news.match_time)} به وقت تهران")
+        head.append(f"🕒 {digits(news.match_time)} به وقت تهران")
 
     if getattr(news, "stadium", None):
-        lines.append(f"🏟️ {_fa(names, news.stadium)}")
+        head.append(f"🏟️ {_fa(names, news.stadium)}")
 
     if getattr(news, "referee", None):
-        lines.append(f"👨‍⚖️ داور: {_fa(names, news.referee)}")
+        head.append(f"👨‍⚖️ داور: {_fa(names, news.referee)}")
 
+    blocks = [head]
     lineup = getattr(news, "lineup", None) or {}
 
     for side, team_en in (("home", home_en), ("away", away_en)):
@@ -435,19 +478,84 @@ def _render_lineup(news) -> str:
         if formation:
             header += f" · {digits(formation)}"
 
-        lines.append(header)
-        lines += _lineup_rows(starters, formation)
+        blocks.append(
+            [header]
+            + _lineup_rows(starters, formation, team.get("positions"))
+        )
 
-    return LINE_SEPARATOR.join(lines)
+    return blocks
 
 
-def _lineup_rows(players: List[str], formation: Optional[str]) -> List[str]:
+# پست واقعی بازیکن (کد ESPN) ← گروه خط. کدهای ESPN: G، LB/RB، CD-L/CD-R،
+# DM، CM-L/CM-R، LM/RM، AM-L/AM/AM-R، LW/RW، CF/CF-L/CF-R، F ...
+GROUP_ICONS = (
+    ("GK", "🧤"),
+    ("DEF", "🛡️"),
+    ("MID", "⚙️"),
+    ("ATT", "🎯"),
+    ("FWD", "⚡"),
+)
+
+
+def position_group(abbreviation) -> Optional[str]:
+    """GK / DEF / MID / ATT (هافبک تهاجمی و وینگر) / FWD؛ ناشناخته ← None."""
+
+    code = str(abbreviation or "").strip().upper().replace(" ", "")
+
+    if not code:
+        return None
+
+    if code in ("G", "GK", "GKP", "GOALKEEPER") or code.startswith("GK"):
+        return "GK"
+
+    if code.startswith(("CD", "CB", "LB", "RB", "LCB", "RCB", "SW", "WB", "LWB", "RWB")) \
+            or code in ("D", "DF", "DEF", "DEFENDER"):
+        return "DEF"
+
+    if code.startswith(("AM", "CAM", "LW", "RW", "SS")):
+        return "ATT"
+
+    if code.startswith(("DM", "CDM", "CM", "LM", "RM")) or code in ("M", "MF", "MID", "MIDFIELDER"):
+        return "MID"
+
+    if code.startswith(("CF", "ST", "LF", "RF", "FW")) or code in ("F", "FWD", "STRIKER", "FORWARD"):
+        return "FWD"
+
+    return None
+
+
+def _lineup_rows(
+    players: List[str],
+    formation: Optional[str],
+    positions: Optional[List[str]] = None,
+) -> List[str]:
     """
-    ترکیب را به خط‌های «🧤 دروازه‌بان / 🛡️ دفاع / ⚙️ میانه / 🎯 هافبک‌های
-    حمله‌ای / ⚡ مهاجم» بر اساس سیستم (مثل ۴-۲-۳-۱) می‌چیند.
+    ترکیب را به خط‌های «🧤 دروازه‌بان / 🛡️ دفاع / ⚙️ هافبک / 🎯 هافبک
+    تهاجمی / ⚡ مهاجم» می‌چیند.
 
-    اگر سیستم با تعداد بازیکن نخواند، همه در یک خط می‌آیند.
+    اول از روی «پست واقعی» هر بازیکن (positions، از ESPN). اگر پست نبود یا
+    معتبر نبود (دروازه‌بان یا مدافع پیدا نشد)، از روی سیستم بازی (۴-۲-۳-۱).
     """
+
+    if positions and len(positions) == len(players):
+        groups = [position_group(p) or "MID" for p in positions]
+
+        if groups.count("GK") == 1 and "DEF" in groups:
+            rows = []
+
+            for key, icon in GROUP_ICONS:
+                members = [pl for pl, g in zip(players, groups) if g == key]
+
+                if members:
+                    rows.append(f"{icon} " + " · ".join(members))
+
+            return rows
+
+    return _formation_rows(players, formation)
+
+
+def _formation_rows(players: List[str], formation: Optional[str]) -> List[str]:
+    """جایگزین وقتی پست واقعی نیست: تقسیم از روی عددهای سیستم."""
 
     try:
         sizes = [int(x) for x in str(formation or "").split("-") if x]
@@ -463,14 +571,12 @@ def _lineup_rows(players: List[str], formation: Optional[str]) -> List[str]:
         rows.append(players[index:index + size])
         index += size
 
-    # rows: [دفاع، (میانه‌ها...)، حمله]
     out = [("🧤", players[:1])]
 
     if len(rows) == 1:
         out.append(("🛡️", rows[0]))
     else:
         defense, attack, middle = rows[0], rows[-1], rows[1:-1]
-
         out.append(("🛡️", defense))
 
         if len(middle) == 1:
@@ -481,9 +587,6 @@ def _lineup_rows(players: List[str], formation: Optional[str]) -> List[str]:
             middle_icons = ["⚙️"] * (len(middle) - 1) + ["🎯"]
 
         out += list(zip(middle_icons, middle))
-
-        # سه مهاجم (۴-۳-۳): ESPN ترتیب «مهاجم میانی» را مشخص نمی‌کند،
-        # پس هر سه در یک خط می‌آیند، نه این‌که یکی اشتباه «مهاجم» شود.
         out.append(("🎯" if len(attack) >= 3 else "⚡", attack))
 
     return [f"{icon} " + " · ".join(row) for icon, row in out if row]
