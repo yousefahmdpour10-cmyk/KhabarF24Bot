@@ -38,9 +38,33 @@ INCLUDE_SUBSTITUTES = False
 # نمی‌شود. (اگر True شود، پست نتیجه ترکیب را هم دارد.)
 INCLUDE_LINEUP_IN_RESULT = False
 
-# لیگ‌هایی که اصلاً دنبال نمی‌شوند (بازی زیاد، ارزش خبری کم). لیگ کنفرانس
-# اروپا: برای برگرداندنش این اسم را از مجموعه حذف کن.
-SKIP_LEAGUE_SLUGS = {"uefa.europa.conf"}
+# لیگ‌هایی که اصلاً دنبال نمی‌شوند. (فعلاً خالی است: لیگ‌های بزرگ اروپا،
+# قهرمانان، اروپا، کنفرانس و عربستان همه دنبال می‌شوند. برای کنارگذاشتن یکی،
+# slug آن را اینجا بنویس، مثلاً {"uefa.europa.conf"}.)
+SKIP_LEAGUE_SLUGS = set()
+
+# تیم‌های پرطرفدار: فقط برای بازی‌های اینها «ویدئوی خلاصه‌ی بازی» (اگر ESPN
+# بدهد) به پست نتیجه اضافه می‌شود. با «شامل بودنِ» اسم (حروف کوچک) تطبیق
+# می‌دهد؛ اسم تیمی که اضافه یا کم می‌کنی همین‌جاست.
+POPULAR_TEAMS = (
+    # انگلیس
+    "manchester united", "manchester city", "arsenal", "liverpool", "chelsea",
+    "tottenham",
+    # اسپانیا
+    "barcelona", "real madrid", "atletico", "atlético",
+    # ایتالیا
+    "ac milan", "inter milan", "internazionale", "juventus", "napoli", "roma",
+    # آلمان و فرانسه
+    "bayern", "borussia dortmund", "paris saint-germain",
+    # عربستان
+    "al nassr", "al hilal", "al ittihad", "al ahli",
+)
+
+# ویدئوی خلاصه‌ی ESPN بلندتر از این (ثانیه) به پست اضافه نمی‌شود. باید با
+# video_watermark.MAX_DURATION_SECONDS (فعلاً ۱۸۰) هم‌سقف باشد؛ وگرنه ربات
+# فایل را دانلود می‌کند و بعد رد می‌کند. با بالا بردن آن (و فشرده‌سازی
+# برای سقف ۴۹ مگابایت تلگرام) این هم بالا برود.
+HIGHLIGHT_MAX_SECONDS = 180
 
 # پست «نتیجه» فقط تا این‌قدر بعد از شروع بازی منتشر می‌شود (بازی حدود ۲
 # ساعت طول می‌کشد؛ نتیجه‌ی بیش از ~۷ ساعت بعد از پایان دیگر خبر نیست). بازی‌های
@@ -90,6 +114,51 @@ def _name_of(athlete: Optional[dict]) -> Optional[str]:
     return athlete.get("displayName") or athlete.get("fullName") or athlete.get("shortName")
 
 
+# پست‌هایی که ESPN تاکنون برای بازیکنان داده (فقط برای لاگ؛ تا اگر کدی
+# ناشناخته بود ببینیم و در match_post.position_group اضافه کنیم)
+_seen_positions: set = set()
+_videos_logged = False
+
+
+def _video_urls(obj, found=None, depth=0):
+    """آدرس‌های mp4 و m3u8 داخل یک dict تودرتو؛ mp4 و کیفیت HD اول."""
+
+    found = [] if found is None else found
+
+    if depth > 6:
+        return found
+
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            if isinstance(value, str) and value.startswith("http"):
+                path = value.split("?")[0].lower()
+
+                if path.endswith((".mp4", ".m3u8")) and value not in found:
+                    found.append(value)
+
+            elif isinstance(value, (dict, list)):
+                _video_urls(value, found, depth + 1)
+
+    elif isinstance(obj, list):
+        for item in obj[:20]:
+            _video_urls(item, found, depth + 1)
+
+    if depth == 0:
+        found.sort(
+            key=lambda u: (
+                u.split("?")[0].lower().endswith(".m3u8"),
+                "hd" not in u.lower(),
+            )
+        )
+
+    return found
+
+
+def _is_popular_match(data: dict) -> bool:
+    names = f"{data.get('home', '')} {data.get('away', '')}".lower()
+    return any(team in names for team in POPULAR_TEAMS)
+
+
 class SportsApiFetcher(BaseFetcher):
 
     def __init__(self, source):
@@ -104,6 +173,11 @@ class SportsApiFetcher(BaseFetcher):
         logger.info(
             f"EspnFetcher: cached={len(_cache)} | last poll: "
             f"{_last_poll_summary or 'not run yet (outside 10:00-01:59 UTC, or waiting)'}"
+            + (
+                f" | positions seen: {sorted(_seen_positions)}"
+                if _seen_positions
+                else ""
+            )
         )
 
         now = time.time()
@@ -508,7 +582,13 @@ class SportsApiFetcher(BaseFetcher):
     @classmethod
     def _apply_summary(cls, data: dict, summary: dict) -> None:
         # هر بخش مستقل است؛ اگر یکی ساختار غیرمنتظره داشت، بقیه خراب نشوند
-        for part in (cls._apply_info, cls._apply_rosters, cls._apply_stats, cls._apply_assists):
+        for part in (
+            cls._apply_info,
+            cls._apply_rosters,
+            cls._apply_stats,
+            cls._apply_assists,
+            cls._apply_videos,
+        ):
             try:
                 part(data, summary)
             except Exception as e:
@@ -558,7 +638,24 @@ class SportsApiFetcher(BaseFetcher):
                 jersey = entry.get("jersey") or athlete.get("jersey")
                 return f"{jersey} {name}" if jersey else name
 
-            starting = [l for l in (line(p) for p in starters) if l]
+            def pos_of(entry: dict) -> str:
+                position = entry.get("position") or {}
+                return str(
+                    position.get("abbreviation")
+                    or position.get("name")
+                    or position.get("displayName")
+                    or ""
+                ).strip()
+
+            starting, positions = [], []
+
+            for p in starters:
+                text = line(p)
+
+                if text:
+                    starting.append(text)
+                    positions.append(pos_of(p))
+                    _seen_positions.add(positions[-1])
 
             substitutes: List[str] = []
             if INCLUDE_SUBSTITUTES:
@@ -580,11 +677,81 @@ class SportsApiFetcher(BaseFetcher):
                 lineup[side] = {
                     "name": team_name,
                     "starting": starting,
+                    # پست هر بازیکن (G, CD-L, DM, AM-R, CF ...) هم‌ترازِ
+                    # starting؛ ترکیب پست را از روی همین می‌چیند، نه از
+                    # روی عددهای سیستم (۴-۲-۳-۱) که پست واقعی را نشان نمی‌دهد
+                    "positions": positions,
                     "substitutes": substitutes,
                 }
 
         if lineup:
             data["lineup"] = lineup
+
+    @staticmethod
+    def _apply_videos(data: dict, summary: dict) -> None:
+        """
+        ویدئوی «خلاصه‌ی بازی» (highlights) از کلید videos گزارش ESPN.
+
+        ساختار دقیق را از روی لاگ نمی‌دانم؛ پس آدرس mp4/m3u8 را در هر
+        عمقی پیدا می‌کنم. فقط ویدئویی که عنوانش «highlight» دارد برمی‌گردد
+        (نه پیش‌بازی یا تحلیل)، تا ویدئوی اشتباه به پست نچسبد.
+        """
+
+        videos = summary.get("videos") or []
+
+        if not isinstance(videos, list):
+            return
+
+        found = []
+
+        for video in videos:
+            if not isinstance(video, dict):
+                continue
+
+            urls = _video_urls(video)
+
+            if not urls:
+                continue
+
+            headline = str(
+                video.get("headline")
+                or video.get("title")
+                or video.get("description")
+                or ""
+            )
+
+            try:
+                duration = int(float(video.get("duration") or 0))
+            except (TypeError, ValueError):
+                duration = 0
+
+            found.append(
+                {"url": urls[0], "headline": headline, "duration": duration}
+            )
+
+        global _videos_logged
+
+        if videos and not _videos_logged:
+            _videos_logged = True
+            first = videos[0] if isinstance(videos[0], dict) else {}
+            logger.info(
+                f"ESPN videos shape: count={len(videos)} | "
+                f"first keys={list(first)[:14]} | "
+                f"headlines={[str((v or {}).get('headline', ''))[:50] for v in videos[:4] if isinstance(v, dict)]} | "
+                f"durations={[(v or {}).get('duration') for v in videos[:4] if isinstance(v, dict)]} | "
+                f"urls found={[u.split('?')[0][-50:] for u in (found[0]['url'],)] if found else 'NONE'}"
+            )
+
+        data["videos_found"] = len(videos)
+
+        highlights = [
+            v for v in found
+            if "highlight" in v["headline"].lower()
+            and (not v["duration"] or v["duration"] <= HIGHLIGHT_MAX_SECONDS)
+        ]
+
+        if highlights:
+            data["highlight_video"] = highlights[0]
 
     @staticmethod
     def _apply_stats(data: dict, summary: dict) -> None:
@@ -715,6 +882,20 @@ class SportsApiFetcher(BaseFetcher):
         # نتیجه‌ی بازی وقت‌دار است: main.py آن را زودتر از بقیه‌ی خبرها
         # (با سقف پشت‌سرهم) منتشر می‌کند. تیتر فارسی همه‌ی نتیجه‌ها شبیه هم
         # است، پس به «همان خبر از منبع دیگر» هم حساب نمی‌شود.
+        # ویدئوی خلاصه‌ی بازی فقط برای بازی تیم‌های پرطرفدار
+        highlight = data.get("highlight_video")
+
+        if highlight and _is_popular_match(data):
+            news.video_url = highlight["url"]
+            news.video_content_type = "video/mp4"
+            news.video_headline = highlight.get("headline", "")
+
+            logger.info(
+                f"EspnFetcher: highlight video attached | "
+                f"{data['home']} - {data['away']} | "
+                f"{highlight.get('duration', 0)}s | {highlight['url'][:100]}"
+            )
+
         # قالب جمع‌وجور پست (match_post.py) این‌ها را می‌خواند
         news.match_phase = "result"
         news.match_info = {
