@@ -9,8 +9,9 @@ Sport Detector
 - پشتیبانی از SPORT_ALIASES
 - تشخیص نام رشته از عنوان و خلاصه خبر
 - استفاده کنترل‌شده از source_category_hint
+- اولویت رشته تخصصی نسبت به رشته مادر
 - جلوگیری از انتخاب تصادفی در تشخیص‌های مبهم
-- حفظ رشته معتبر قبلی
+- حفظ رشته معتبر قبلی، مگر آنکه متن رشته تخصصی‌تری را ثابت کند
 - تکمیل خودکار اطلاعات رشته و لیگ
 - سازگار با ساختار فعلی RawNews و LeagueDetector
 - سازگار با قرارداد process در Pipeline
@@ -60,6 +61,54 @@ PERSIAN_LANGUAGES = {
     "fa",
     "fas",
     "per",
+}
+
+
+# ----------------------------------------------------------------------
+# Sport specialization hierarchy
+# ----------------------------------------------------------------------
+#
+# اگر رشته تخصصی با کلیدواژه قوی شناسایی شود،
+# رشته مادر از رقابت حذف می‌شود.
+#
+# مثال:
+# beach_volleyball -> volleyball
+# ice_hockey      -> hockey
+# beach_soccer    -> football
+#
+# این کار مانع از آن می‌شود که یک خبر تخصصی
+# با نام رشته عمومی منتشر شود.
+# ----------------------------------------------------------------------
+
+SPECIALIZATION_PARENTS = {
+    "beach_volleyball": "volleyball",
+    "sitting_volleyball": "volleyball",
+
+    "ice_hockey": "hockey",
+    "roller_hockey": "hockey",
+
+    "mountain_biking": "cycling",
+    "bmx": "cycling",
+    "para_cycling": "cycling",
+
+    "ski_mountaineering": "skiing",
+
+    "beach_soccer": "football",
+    "blind_football": "football",
+
+    "para_athletics": "athletics",
+    "para_swimming": "swimming",
+    "para_canoe": "canoeing",
+    "para_taekwondo": "taekwondo",
+    "para_powerlifting": "powerlifting",
+
+    "wheelchair_basketball": "basketball",
+    "wheelchair_rugby": "rugby",
+    "wheelchair_tennis": "tennis",
+
+    "trampoline": "gymnastics",
+
+    "tug_of_war_indoor": "tug_of_war",
 }
 
 
@@ -146,6 +195,7 @@ def _build_alias_map() -> dict:
             if normalized_alias:
                 candidates[normalized_alias].add(sport_id)
 
+    # aliasهای مشترک و مبهم عمداً وارد نقشه نمی‌شوند.
     return {
         alias: next(iter(sport_ids))
         for alias, sport_ids in candidates.items()
@@ -368,6 +418,39 @@ def _calculate_scores(text: str) -> dict:
     return scores
 
 
+def _apply_specialization_priority(scores: dict) -> dict:
+    """
+    حذف رشته مادر در صورت تشخیص قطعی رشته تخصصی.
+
+    فقط strong_hits باعث حذف رشته مادر می‌شود؛
+    تطبیق یک کلیدواژه عادی برای این کار کافی نیست.
+    """
+
+    suppressed_parents = set()
+
+    for child_sport, parent_sport in SPECIALIZATION_PARENTS.items():
+
+        child_data = scores.get(child_sport)
+
+        if not child_data:
+            continue
+
+        if child_data.get("strong_hits"):
+            suppressed_parents.add(parent_sport)
+
+    for parent_sport in suppressed_parents:
+
+        if parent_sport in scores:
+            logger.debug(
+                "SPORT_PARENT_SUPPRESSED | "
+                f"parent={parent_sport}"
+            )
+
+            scores.pop(parent_sport, None)
+
+    return scores
+
+
 def _select_best_sport(scores: dict) -> Optional[str]:
     """
     انتخاب بهترین رشته.
@@ -472,44 +555,59 @@ class SportDetector:
             return news
 
         # --------------------------------------------------------------
-        # 1. بررسی رشته قبلی
-        # --------------------------------------------------------------
-
-        existing_sport = getattr(news, "sport", None)
-
-        if existing_sport:
-
-            resolved_existing = _resolve_sport(existing_sport)
-
-            if resolved_existing:
-
-                _fill_sport_metadata(
-                    news,
-                    resolved_existing,
-                )
-
-                _fill_league_if_missing(
-                    news,
-                    _get_news_text(news),
-                )
-
-                return news
-
-            logger.warning(
-                "SPORT_INVALID_EXISTING_VALUE | "
-                f"value={existing_sport!r}"
-            )
-
-            _clear_sport(news)
-
-        # --------------------------------------------------------------
-        # 2. آماده‌سازی متن
+        # 1. آماده‌سازی متن و امتیازها
         # --------------------------------------------------------------
 
         text = _get_news_text(news)
 
         if not text:
+            existing_sport = _resolve_sport(
+                getattr(news, "sport", None)
+            )
+
+            if existing_sport:
+                _fill_sport_metadata(news, existing_sport)
+
             return news
+
+        scores = _calculate_scores(text)
+        scores = _apply_specialization_priority(scores)
+
+        # --------------------------------------------------------------
+        # 2. بررسی رشته قبلی
+        # --------------------------------------------------------------
+
+        existing_value = getattr(news, "sport", None)
+        existing_sport = _resolve_sport(existing_value)
+
+        if existing_sport:
+
+            # اگر رشته قبلی، رشته مادر باشد و متن خبر
+            # رشته تخصصی آن را با کلیدواژه قوی ثابت کند،
+            # اجازه می‌دهیم تشخیص جدید جایگزین شود.
+            has_specialized_child = any(
+                parent == existing_sport
+                and child in scores
+                and bool(scores[child].get("strong_hits"))
+                for child, parent in SPECIALIZATION_PARENTS.items()
+            )
+
+            if not has_specialized_child:
+
+                _fill_sport_metadata(news, existing_sport)
+
+                _fill_league_if_missing(news, text)
+
+                return news
+
+        elif existing_value:
+
+            logger.warning(
+                "SPORT_INVALID_EXISTING_VALUE | "
+                f"value={existing_value!r}"
+            )
+
+            _clear_sport(news)
 
         # --------------------------------------------------------------
         # 3. بررسی source hint
@@ -518,10 +616,8 @@ class SportDetector:
         hint_sport = _hint_sport(news)
 
         # --------------------------------------------------------------
-        # 4. محاسبه امتیاز رشته‌ها
+        # 4. انتخاب بهترین رشته از متن
         # --------------------------------------------------------------
-
-        scores = _calculate_scores(text)
 
         detected_sport = _select_best_sport(scores)
 
@@ -544,20 +640,14 @@ class SportDetector:
             football_source
             and is_foreign_language
             and hint_sport == "football"
+            and "football" not in scores
         ):
-            current_score = scores.get(
-                "football",
-                {},
-            ).get("score", 0)
-
-            if current_score < MIN_SPORT_SCORE:
-
-                scores["football"] = {
-                    "score": MIN_SPORT_SCORE,
-                    "strong_hits": [],
-                    "normal_hits": [],
-                    "specificity": 0,
-                }
+            scores["football"] = {
+                "score": MIN_SPORT_SCORE,
+                "strong_hits": [],
+                "normal_hits": [],
+                "specificity": 0,
+            }
 
         # --------------------------------------------------------------
         # 6. استفاده محتاطانه از hint
