@@ -39,6 +39,7 @@ LEAGUE_FA = {
     "Champions League": "لیگ قهرمانان اروپا",
     "Europa League": "لیگ اروپا",
     "Conference League": "لیگ کنفرانس اروپا",
+    "Primeira Liga": "لیگ پرتغال",
 }
 
 # لیگ‌های داخلی: همه‌ی تیم‌ها از یک کشورند (اگر Gemini کشور نداد)
@@ -48,6 +49,7 @@ LEAGUE_DEFAULT_COUNTRY = {
     "Serie A": "IT",
     "Bundesliga": "DE",
     "Ligue 1": "FR",
+    "Primeira Liga": "PT",
 }
 
 MONTHS_FA = {
