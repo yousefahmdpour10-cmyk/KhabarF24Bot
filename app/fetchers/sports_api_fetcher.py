@@ -15,6 +15,7 @@ Sports Fetcher (ESPN)
 import copy
 import re
 import time
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
@@ -43,21 +44,34 @@ INCLUDE_LINEUP_IN_RESULT = False
 # slug آن را اینجا بنویس، مثلاً {"uefa.europa.conf"}.)
 SKIP_LEAGUE_SLUGS = set()
 
-# تیم‌های پرطرفدار: فقط برای بازی‌های اینها «ویدئوی خلاصه‌ی بازی» (اگر ESPN
-# بدهد) به پست نتیجه اضافه می‌شود. با «شامل بودنِ» اسم (حروف کوچک) تطبیق
-# می‌دهد؛ اسم تیمی که اضافه یا کم می‌کنی همین‌جاست.
-POPULAR_TEAMS = (
-    # انگلیس
-    "manchester united", "manchester city", "arsenal", "liverpool", "chelsea",
-    "tottenham",
-    # اسپانیا
-    "barcelona", "real madrid", "atletico", "atlético",
-    # ایتالیا
-    "ac milan", "inter milan", "internazionale", "juventus", "napoli", "roma",
-    # آلمان و فرانسه
-    "bayern", "borussia dortmund", "paris saint-germain",
-    # عربستان
-    "al nassr", "al hilal", "al ittihad", "al ahli",
+# تیم‌های پرطرفدار هر لیگ. فقط بازی‌هایی منتشر می‌شود (ترکیب، نتیجه و ویدئوی
+# خلاصه) که «دست‌کم یکی از دو تیم» در این فهرست باشد؛ چه در لیگ خودشان،
+# چه در لیگ قهرمانان، لیگ اروپا یا کنفرانس. برای کم یا زیادکردن یک تیم
+# فقط همین فهرست را عوض کن.
+#
+# هر اسم با «کلمه‌ی کامل» و بدون حساسیت به حروف بزرگ/کوچک و علامت‌های
+# لاتین (é، ó ...) در اسم ESPN جست‌وجو می‌شود؛ مثلاً "lille" در "Lille OSC"
+# پیدا می‌شود ولی "sporting cp" در "Sporting Braga" نه.
+POPULAR_TEAMS_BY_LEAGUE = {
+    "انگلیس": (
+        "manchester united", "chelsea", "arsenal", "liverpool",
+        "manchester city", "tottenham",
+    ),
+    "ایتالیا": (
+        "ac milan", "inter milan", "internazionale", "roma", "juventus",
+        "napoli", "lazio",
+    ),
+    "فرانسه": ("paris saint-germain", "lille", "monaco"),
+    "آلمان": ("bayern", "leverkusen", "dortmund", "leipzig"),
+    "اسپانیا": (
+        "barcelona", "real madrid", "atletico madrid", "valencia",
+        "real betis",
+    ),
+    "پرتغال": ("sporting cp", "sporting lisbon", "porto"),
+}
+
+POPULAR_TEAMS = tuple(
+    name for names in POPULAR_TEAMS_BY_LEAGUE.values() for name in names
 )
 
 # ویدئوی خلاصه‌ی ESPN بلندتر از این (ثانیه) به پست اضافه نمی‌شود. باید با
@@ -154,9 +168,29 @@ def _video_urls(obj, found=None, depth=0):
     return found
 
 
+def _plain(text: str) -> str:
+    """حروف کوچک، بدون علامت‌های لاتین (Atlético ← atletico)."""
+
+    text = unicodedata.normalize("NFKD", str(text or "").lower())
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+_POPULAR_RES = [
+    re.compile(r"\b" + re.escape(_plain(name)) + r"\b") for name in POPULAR_TEAMS
+]
+
+
+def _is_popular_team(name: str) -> bool:
+    plain = _plain(name)
+    return any(pattern.search(plain) for pattern in _POPULAR_RES)
+
+
 def _is_popular_match(data: dict) -> bool:
-    names = f"{data.get('home', '')} {data.get('away', '')}".lower()
-    return any(team in names for team in POPULAR_TEAMS)
+    """بازی‌ای که دست‌کم یکی از دو تیمش پرطرفدار است."""
+
+    return _is_popular_team(data.get("home", "")) or _is_popular_team(
+        data.get("away", "")
+    )
 
 
 class SportsApiFetcher(BaseFetcher):
@@ -220,7 +254,7 @@ class SportsApiFetcher(BaseFetcher):
         ]
 
         before = dict(STATS)
-        total_events = total_finished = new_matches = new_lineups = 0
+        total_events = total_finished = new_matches = new_lineups = skipped = 0
 
         for slug, league_name in FOLLOWED_LEAGUES.items():
 
@@ -245,6 +279,12 @@ class SportsApiFetcher(BaseFetcher):
                         continue
 
                     finished += 1
+
+                    # فقط بازی تیم‌های پرطرفدار؛ بقیه حتی summary نمی‌گیرند
+                    # (درخواست کمتر، سرعت بیشتر)
+                    if not _is_popular_match(data):
+                        skipped += 1
+                        continue
 
                     age = time.time() - data.get("kickoff_ts", data["found_at"])
 
@@ -278,7 +318,8 @@ class SportsApiFetcher(BaseFetcher):
 
         _last_poll_summary = (
             f"events={total_events}, finished={total_finished}, "
-            f"new={new_matches}, lineups={new_lineups}, requests={requests}"
+            f"new={new_matches}, lineups={new_lineups}, "
+            f"not_popular={skipped}, requests={requests}"
         )
 
         logger.info(f"EspnFetcher: poll done | {_last_poll_summary} | cached={len(_cache)}")
@@ -291,7 +332,7 @@ class SportsApiFetcher(BaseFetcher):
 
         base = self._extract_upcoming(event, league_name)
 
-        if not base:
+        if not base or not _is_popular_match(base):
             return False
 
         key = f"lineup:{league_name}:{base['event_id']}"
