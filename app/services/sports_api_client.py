@@ -27,7 +27,7 @@ FOLLOWED_LEAGUES: Dict[str, str] = {
     "uefa.champions": "Champions League",
     "uefa.europa": "Europa League",
     "uefa.europa.conf": "Conference League",
-    "ksa.1": "Saudi Pro League",
+    "por.1": "Primeira Liga",
 }
 
 # سقف رسمی منتشر نشده؛ برای مؤدب بودن بین درخواست‌ها فاصله می‌گذاریم
