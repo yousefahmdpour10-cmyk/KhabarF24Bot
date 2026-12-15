@@ -27,8 +27,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.fetchers.media_extractor import extract_page_media  # noqa: E402
 
+# آدرس‌های پیش‌فرض (وقتی فیلد خالی باشد): سایت فوتبال ۳۶۰، دو صفحه‌ی «خلاصه
+# بازی» تابناک (بخش سوت)، و بخش «خلاصه بازی» دیجی‌کالا مگ
 DEFAULT_URLS = (
-    "https://football360.ir/ "
+    "https://www.football360.ir/ "
+    "https://www.tabnak.ir/fa/news/1385425/%D8%AE%D9%84%D8%A7%D8%B5%D9%87-%D8%A8%D8%A7%D8%B2%DB%8C-%D9%81%D8%B1%D8%A7%D9%86%D8%B3%D9%87-4-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3-6 "
+    "https://www.tabnak.ir/fa/news/1384914/%D8%AE%D9%84%D8%A7%D8%B5%D9%87-%D8%A8%D8%A7%D8%B2%DB%8C-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3-1-%D8%A2%D8%B1%DA%98%D8%A7%D9%86%D8%AA%DB%8C%D9%86-2 "
     "https://www.digikala.com/mag/category/video/highlights/"
 )
 URLS = [u for u in re.split(r"\s+", os.getenv("VIDEO_URLS", "").strip() or DEFAULT_URLS) if u]
