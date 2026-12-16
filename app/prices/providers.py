@@ -107,6 +107,23 @@ def fetch_nobitex() -> Tuple[Dict, List[str]]:
     return out, notes or [f"nobitex: no usable keys, got {list(stats)[:6]}"]
 
 
+def fetch_wallex() -> Tuple[Dict, List[str]]:
+    """تتر (تومان، مستقیم) از والکس؛ جایگزین نوبیتکس وقتی آن از GitHub جواب نمی‌دهد."""
+
+    data, error = _json("https://api.wallex.ir/v1/markets")
+    symbols = (((data or {}).get("result") or {}).get("symbols")) if isinstance(data, dict) else None
+
+    if not isinstance(symbols, dict):
+        return {}, [f"wallex: unavailable ({error or 'unexpected shape'})"]
+
+    value = to_number(((symbols.get("USDTTMN") or {}).get("stats") or {}).get("lastPrice"))
+
+    if value:
+        return {"usdt_toman": value}, [f"wallex: USDTTMN lastPrice={value:,.0f} (toman)"]
+
+    return {}, [f"wallex: no USDTTMN price, symbols seen: {list(symbols)[:6]}"]
+
+
 def fetch_coingecko_btc() -> Tuple[Dict, List[str]]:
     data, error = _json("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd")
     value = to_number(((data or {}).get("bitcoin") or {}).get("usd")) if isinstance(data, dict) else None
@@ -195,6 +212,11 @@ def collect_api_prices(previous: Optional[Dict] = None) -> Tuple[Dict, List[str]
     notes += n
 
     usdt_toman = nobitex["usdt_rial"] / 10 if nobitex.get("usdt_rial") else None
+
+    if not usdt_toman:
+        wallex, n = fetch_wallex()
+        notes += n
+        usdt_toman = wallex.get("usdt_toman")
 
     if usdt_toman:
         prices["usdt"] = int(round(usdt_toman))
