@@ -1,0 +1,53 @@
+name: All Checks
+
+# یک دکمه: آزمایش ویدئوی صفحه + پیش‌نمایش پست قیمت.
+# در آخر مرحله‌ی «Summary (copy this)» را باز کن و همان را بفرست.
+# چیزی منتشر نمی‌شود.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          ref: KhabarF24-v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Video page check
+        continue-on-error: true
+        run: python tools/video_page_check.py 2>&1 | tee /tmp/video.txt
+
+      - name: Price preview
+        continue-on-error: true
+        run: python tools/price_preview.py 2>&1 | tee /tmp/price.txt
+
+      - name: Summary (copy this)
+        if: always()
+        run: |
+          echo "===== COPY FROM HERE ====="
+          echo
+          echo "--- Video page check ---"
+          grep -h "^RESULT" /tmp/video.txt || echo "(no RESULT line: the step failed, open 'Video page check' and copy the error)"
+          echo
+          echo "--- Price preview ---"
+          grep -h "^RESULT" /tmp/price.txt || echo "(no RESULT line: the step failed, open 'Price preview' and copy the error)"
+          echo
+          awk '/پست نهایی \(پیش‌نمایش\)/{f=1} f{print} /omitted lines/{if(f)exit}' /tmp/price.txt
+          echo
+          echo "===== END ====="
