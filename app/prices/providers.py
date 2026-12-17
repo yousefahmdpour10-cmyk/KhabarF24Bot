@@ -12,6 +12,7 @@ Providers
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Dict, List, Optional, Tuple
 
@@ -39,9 +40,16 @@ TGJU_OUNCE_KEYS = ("ons", "ounce", "gold_ons")
 DOLLAR_RANGE = (50_000, 3_000_000)
 
 
+def safe_url(url: str) -> str:
+    """آدرس با حروف فارسی را ASCII می‌کند (percent-encode)؛ آدرسِ از قبل کدشده را دست نمی‌زند."""
+
+    return urllib.parse.quote(str(url), safe=":/?&=%#@+,;~!*'()[]$")
+
+
 def http_get(url, method="GET", body=None, timeout=20) -> Tuple[int, str, str]:
     """(کد HTTP، متن، خطا)."""
 
+    url = safe_url(url)
     data = json.dumps(body).encode() if body is not None else None
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json,text/html;q=0.8,*/*;q=0.5", "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8"}
 
