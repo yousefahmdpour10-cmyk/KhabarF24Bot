@@ -58,8 +58,21 @@ MAX_DOWNLOAD_BYTES = 150 * 1024 * 1024
 # کمی پایین‌تر از سقف 50MB نگه داشته شده تا حاشیه امن داشته باشیم.
 MAX_OUTPUT_BYTES = 49 * 1024 * 1024
 
-# حداکثر مدت ویدئو
-MAX_DURATION_SECONDS = 180
+# حداکثر مدت ویدئو (ثانیه). خلاصه‌ی بازی ۲ تا ۹ دقیقه است؛ ویدئوی بلند با
+# «سقف نرخ بیت» (پایین‌تر) فشرده می‌شود تا حجم از MAX_OUTPUT_BYTES نگذرد.
+MAX_DURATION_SECONDS = 600
+
+# نرخ بیت صدا؛ از بودجه‌ی حجم کم می‌شود
+AUDIO_BITRATE_KBPS = 96
+
+# اگر بعد از کم‌کردن صدا کمتر از این (kbps) برای تصویر بماند، کیفیت قابل‌قبول
+# نیست و ویدئو رد می‌شود
+MIN_VIDEO_KBPS = 300
+
+# سقف ارتفاع خروجی بر حسب نرخ بیت‌ِ در دسترس
+HEIGHT_HIGH = 1080   # نرخ بیت ≥ 4000 kbps
+HEIGHT_MEDIUM = 720  # نرخ بیت ≥ 900 kbps
+HEIGHT_LOW = 480     # کمتر
 
 # timeout دانلود فایل مستقیم
 DOWNLOAD_TIMEOUT_SECONDS = 90
@@ -687,10 +700,48 @@ def _prepare_logo(
 # پردازش ویدئو
 # ======================================================================
 
+def _plan_encoding(width: int, height: int, duration: float):
+    """
+    نرخ بیت و اندازه‌ی خروجی را طوری حساب می‌کند که حجم نهایی زیر
+    MAX_OUTPUT_BYTES بماند (با ۱۰٪ حاشیه). ویدئوی بسیار بلند ← None.
+    """
+
+    budget_kbps = (
+        MAX_OUTPUT_BYTES * 0.90 * 8 / max(float(duration or 0), 1.0) / 1000
+    )
+
+    max_kbps = int(budget_kbps - AUDIO_BITRATE_KBPS)
+
+    if max_kbps < MIN_VIDEO_KBPS:
+        return None
+
+    if max_kbps >= 4000:
+        limit = HEIGHT_HIGH
+    elif max_kbps >= 900:
+        limit = HEIGHT_MEDIUM
+    else:
+        limit = HEIGHT_LOW
+
+    scaled = bool(height) and height > limit
+
+    out_width = (
+        int(round(width * limit / height / 2) * 2)
+        if scaled and width
+        else int(width or 0)
+    )
+
+    return {
+        "max_kbps": max_kbps,
+        "target_height": limit if scaled else None,
+        "out_width": out_width,
+    }
+
+
 async def _encode_watermarked_video(
     input_source: str | Path,
     logo_path: Path,
     output_path: Path,
+    plan: dict | None = None,
 ) -> None:
     """
     اجرای FFmpeg و افزودن لوگو.
@@ -703,9 +754,30 @@ async def _encode_watermarked_video(
     باشد.
     """
 
+    plan = plan or {}
+    target_height = plan.get("target_height")
+    max_kbps = plan.get("max_kbps")
+
+    # ورودی بزرگ‌تر از سقف ارتفاع کوچک می‌شود (حجم و سرعت)
+    base_label = "[0:v]"
+    scale_part = ""
+
+    if target_height:
+        scale_part = f"[0:v]scale=-2:{int(target_height)}[base];"
+        base_label = "[base]"
+
+    # سقف نرخ بیت: CRF کیفیت را تعیین می‌کند، maxrate حجم را از سقف بیرون نمی‌برد
+    rate_args = (
+        ["-maxrate", f"{max_kbps}k", "-bufsize", f"{2 * max_kbps}k"]
+        if max_kbps
+        else []
+    )
+
     filter_graph = (
-        "[1:v]format=rgba[logo];"
-        "[0:v][logo]overlay="
+        scale_part
+        + "[1:v]format=rgba[logo];"
+        + base_label
+        + "[logo]overlay="
         f"x=main_w*{LOGO_MARGIN_RATIO}:"
         f"y=main_h-overlay_h-main_h*{LOGO_MARGIN_RATIO}:"
         "format=auto:shortest=1[v]"
@@ -788,6 +860,7 @@ async def _encode_watermarked_video(
 
             "-crf",
             VIDEO_CRF,
+            *rate_args,
 
             "-pix_fmt",
             "yuv420p",
@@ -800,7 +873,7 @@ async def _encode_watermarked_video(
             "aac",
 
             "-b:a",
-            "192k",
+            f"{AUDIO_BITRATE_KBPS}k",
 
             # --------------------------------------------------
             # MP4
@@ -1185,10 +1258,38 @@ async def build_watermarked_video(
         # آماده‌سازی لوگو
         # ==============================================================
 
+        plan = _plan_encoding(
+            video_info["width"],
+            video_info["height"],
+            video_info["duration"],
+        )
+
+        if plan is None:
+
+            logger.warning(
+                "VIDEO_TOO_LONG_FOR_SIZE | "
+                "duration=%.1fs | cannot fit %s at an acceptable quality | "
+                "url=%s",
+                video_info["duration"],
+                _format_bytes(MAX_OUTPUT_BYTES),
+                video_url[:180],
+            )
+
+            return None
+
+        logger.info(
+            "VIDEO_PLAN | duration=%.0fs | max_video=%skbps | "
+            "scale_to=%s | logo_width=%s",
+            video_info["duration"],
+            plan["max_kbps"],
+            plan["target_height"] or "original",
+            plan["out_width"],
+        )
+
         _prepare_logo(
             LOGO_PATH,
             logo_path,
-            video_info["width"],
+            plan["out_width"] or video_info["width"],
         )
 
         if not logo_path.is_file():
@@ -1219,6 +1320,7 @@ async def build_watermarked_video(
             input_source,
             logo_path,
             output_path,
+            plan,
         )
 
         # ==============================================================
