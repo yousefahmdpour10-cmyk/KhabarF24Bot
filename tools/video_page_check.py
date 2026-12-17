@@ -30,10 +30,10 @@ from app.fetchers.media_extractor import extract_page_media  # noqa: E402
 # آدرس‌های پیش‌فرض (وقتی فیلد خالی باشد): سایت فوتبال ۳۶۰، دو صفحه‌ی «خلاصه
 # بازی» تابناک (بخش سوت)، و بخش «خلاصه بازی» دیجی‌کالا مگ
 DEFAULT_URLS = (
-    "https://www.football360.ir/ "
-    "https://www.tabnak.ir/fa/news/1385425/%D8%AE%D9%84%D8%A7%D8%B5%D9%87-%D8%A8%D8%A7%D8%B2%DB%8C-%D9%81%D8%B1%D8%A7%D9%86%D8%B3%D9%87-4-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3-6 "
-    "https://www.tabnak.ir/fa/news/1384914/%D8%AE%D9%84%D8%A7%D8%B5%D9%87-%D8%A8%D8%A7%D8%B2%DB%8C-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3-1-%D8%A2%D8%B1%DA%98%D8%A7%D9%86%D8%AA%DB%8C%D9%86-2 "
-    "https://www.digikala.com/mag/category/video/highlights/"
+    "https://www.digikala.com/mag/video/manchester-city-vs-chelsea-highlight-1405-09-21/ "
+    "https://www.digikala.com/mag/video/real-madrid-vs-osasuna-highlight-1405-09-22/ "
+    "https://www.digikala.com/mag/video/real-zaragoza-vs-barcelona-highlight-1405-09-24/ "
+    "https://www.tabnak.ir/fa/news/1385425/%D8%AE%D9%84%D8%A7%D8%B5%D9%87-%D8%A8%D8%A7%D8%B2%DB%8C-%D9%81%D8%B1%D8%A7%D9%86%D8%B3%D9%87-4-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3-6"
 )
 URLS = [u for u in re.split(r"\s+", os.getenv("VIDEO_URLS", "").strip() or DEFAULT_URLS) if u]
 MAX_FOLLOW = 2
@@ -134,10 +134,23 @@ def list_links(html, base):
         if len(title) < 6 or target in seen or urlparse(target).netloc != host:
             continue
 
+        path = urlparse(target).path
+        same_page = target.rstrip("/") == base.rstrip("/")
+
+        # لینک‌های خود صفحه، فیلتر و مرتب‌سازی (?sort_by=...) و دسته‌بندی، «ویدئو» نیستند
+        if same_page or "?" in target or "/category/" in path or "/tag/" in path:
+            continue
+
         if any(k in (title + " " + target).lower() for k in KEYWORDS):
             seen.add(target)
             links.append((title, target))
 
+    def score(item):
+        title, target = item
+        path = urlparse(target).path.lower()
+        return -(2 * ("/video/" in path or "highlight" in path) + 2 * title.startswith("خلاصه بازی") + ("خلاصه" in title))
+
+    links.sort(key=score)
     return links
 
 
@@ -193,11 +206,32 @@ def check(url, depth=0):
             check(target, depth + 1)
 
 
+def scan_highlights():
+    """خبرهای «خلاصه بازی» در فیدهای فارسی خودِ ربات: کدام منبع الان دارد؟"""
+
+    try:
+        from app.prices import articles
+        from config.sources import load_sources
+
+        found = articles.find_highlight_articles(load_sources())
+    except Exception as exc:
+        print(f"\n(highlight scan skipped: {type(exc).__name__}: {exc})")
+        return
+
+    print("\n" + "=" * 60 + f"\nخبرهای «خلاصه بازی» در فیدهای فارسی تو: {len(found)}\n")
+
+    for source, title, link in found[:30]:
+        print(f"HIGHLIGHT | {source} | {title[:80]} | {link[:100]}")
+
+
 def main():
     print(f"Video page check | {len(URLS)} URL(s) from GitHub")
 
     for url in URLS:
         check(url)
+
+    if os.getenv("SCAN_HIGHLIGHTS", "1") != "0":
+        scan_highlights()
 
     print("\n" + "=" * 60)
 
