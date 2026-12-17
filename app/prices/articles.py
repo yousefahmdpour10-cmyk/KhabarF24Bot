@@ -20,7 +20,12 @@ from .catalog import CAR_RANGE, CARS, PHONE_BRANDS, PHONE_RANGE, PHONES
 
 KEYWORDS = {
     "cars": ("قیمت خودرو", "قیمت ماشین", "قیمت روز خودرو", "جدول قیمت خودرو"),
-    "phones": ("قیمت گوشی", "قیمت موبایل", "قیمت روز گوشی", "قیمت روز موبایل"),
+    "phones": (
+        "قیمت گوشی", "قیمت موبایل", "قیمت روز گوشی", "قیمت روز موبایل",
+        "قیمت انواع موبایل", "قیمت انواع گوشی",
+    ),
+    # خلاصه‌ی بازی (برای ابزار پیدا کردن خبرهای ویدئویی)
+    "highlights": ("خلاصه بازی", "خلاصه دیدار", "خلاصه مسابقه"),
 }
 
 _UNIT_RE = re.compile(r"تومان|ریال|میلیون|میلیارد")
@@ -96,10 +101,19 @@ def find_price_articles(sources) -> Dict[str, List[Tuple[str, str, str]]]:
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(_scan_source, sources))
 
-    out: Dict[str, List] = {"cars": [], "phones": []}
+    out: Dict[str, List] = {group: [] for group in KEYWORDS}
+    seen = set()
 
     for source, items in zip(sources, results):
-        for group, title, link in items[:2]:
+        taken = {group: 0 for group in KEYWORDS}
+
+        for group, title, link in items:
+            # صفحه‌ی دسته‌بندی فروشگاه (technolife ...) «خبر» نیست
+            if "/category/" in link or link in seen or taken[group] >= (4 if group == "highlights" else 2):
+                continue
+
+            seen.add(link)
+            taken[group] += 1
             out[group].append((getattr(source, "name", "?"), title, link))
 
     return out
@@ -125,9 +139,24 @@ def extract_rows(html: str) -> List[Tuple[str, List[int]]]:
         if amounts and name_parts:
             rows.append((norm_fa(" ".join(name_parts)), amounts))
 
-    for tr in soup.find_all("tr"):
-        cells = [c.get_text(" ", strip=True) for c in tr.find_all(["td", "th"])]
-        add([c for c in cells if not is_price_cell(c)], [c for c in cells if is_price_cell(c)])
+    for table in soup.find_all("table"):
+        first = table.find("tr")
+        header = to_ascii(first.get_text(" ", strip=True)) if first else ""
+        million = bool(re.search(r"میلیون\s*تومان", header))
+
+        for tr in table.find_all("tr"):
+            cells = [c.get_text(" ", strip=True) for c in tr.find_all(["td", "th"])]
+            price_cells = [c for c in cells if is_price_cell(c)]
+
+            # جدول «قیمت (میلیون تومان)»: عدد ساده مثل 582 یا 582.5 یعنی میلیون
+            if million and not price_cells:
+                bare = [c for c in cells if re.fullmatch(r"\d{1,4}(?:\.\d+)?", to_ascii(c).strip())]
+
+                if bare:
+                    price_cells = [f"{bare[-1]} میلیون تومان"]
+                    cells = [c for c in cells if c != bare[-1]]
+
+            add([c for c in cells if c not in price_cells and not is_price_cell(c)], price_cells)
 
     for tag in soup.find_all(["li", "p"]):
         text = tag.get_text(" ", strip=True)
@@ -188,6 +217,12 @@ def brand_rows(rows, limit: int = 10) -> Dict[str, List[str]]:
     return out
 
 
+def find_highlight_articles(sources):
+    """[(منبع، عنوان، لینک)] خبرهای «خلاصه بازی» در فیدهای فارسی."""
+
+    return find_price_articles(sources).get("highlights", [])
+
+
 def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
     """(خودروها، گوشی‌ها، لاگ تشخیصی، ردیف‌های برندهای گوشی)."""
 
@@ -206,13 +241,14 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
 
         for source_name, title, link in candidates[:4]:
             status, html, error = providers.http_get(link, timeout=20)
-            notes.append(f"  [{status or 'ERR'}] {source_name}: {title[:60]} | {link[:90]}")
+            notes.append(f"  [{status or 'ERR'}] {source_name}: {title[:60]} | {link[:90]}" + (f" | {error}" if error else ""))
 
             if status != 200:
                 continue
 
             rows = extract_rows(html)
             notes.append(f"      table/list rows with prices: {len(rows)}")
+            notes.append("      row names: " + " ; ".join(name[:34] for name, _ in rows[:30]))
 
             if group == "phones" and not brands:
                 brands = brand_rows(rows)
