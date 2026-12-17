@@ -19,6 +19,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -158,7 +159,7 @@ def check(url, depth=0):
     pad = "  " * depth
     print(f"\n{pad}{'=' * 56}\n{pad}URL {url}")
 
-    status, final, html, error = fetch(url)
+    status, final, html, error = fetch(urllib.parse.quote(url, safe=":/?&=%#@+,;~!*'()[]$"))
     blocked = status in (401, 403, 429) or "captcha" in html.lower()[:6000] or "just a moment" in html.lower()[:3000]
     print(f"{pad}[{status or 'ERR'}] {error or 'ok'} | {len(html)} chars" + (f" | redirected to {final}" if final != url else ""))
 
@@ -192,6 +193,15 @@ def check(url, depth=0):
             row["ffprobe_ok"] = True
 
     row["video"] = bool(candidates)
+
+    # فید RSS معرفی‌شده‌ی خود سایت (برای افزودن به منابع ربات)
+    for feed in re.findall(
+        r"""<link[^>]+type=["']application/(?:rss|atom)\+xml["'][^>]*>""", html, re.I
+    )[:3]:
+        href = re.search(r"""href=["']([^"']+)["']""", feed)
+
+        if href:
+            print(f"{pad}RSS feed: {urljoin(final, href.group(1))}")
 
     links = list_links(html, final)
     row["links"] = len(links)
