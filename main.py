@@ -677,6 +677,19 @@ async def main(max_cycles=None):
             )
         )
 
+    # پست روزانه‌ی قیمت (هر روز ۰۹:۰۰ تهران)؛ اگر خراب شد بقیه‌ی ربات کار می‌کند
+    try:
+        from app.scheduled.daily_prices import daily_prices_loop
+
+        tasks.append(
+            asyncio.create_task(
+                daily_prices_loop(pipeline.publisher, deadline)
+            )
+        )
+
+    except Exception:
+        logger.exception("Daily price post is disabled")
+
     try:
         # اولین خبرها که رسید (معمولاً اول ESPN) انتشار شروع می‌شود؛
         # منتظر تمام‌شدن دریافت ۲۰۰ منبع نمی‌مانیم.
