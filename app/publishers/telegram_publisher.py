@@ -136,9 +136,18 @@ class TelegramPublisher:
             # ساخت متن
             # --------------------------------------------------
 
-            text = await self.formatter.format(
-                news
+            # پست‌های زمان‌بندی‌شده (مثل «قیمت‌های امروز») از قبل متن
+            # آماده دارند و از Formatter رد نمی‌شوند.
+            text = getattr(
+                news,
+                "prebuilt_text",
+                None,
             )
+
+            if not text:
+                text = await self.formatter.format(
+                    news
+                )
 
             if not isinstance(
                 text,
