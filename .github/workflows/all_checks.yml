@@ -45,8 +45,14 @@ jobs:
           echo "--- Video page check: details ---"
           grep -E "^URL |^\s*(\[[0-9A-Z]+\]|title:|media_extractor|type=|og:video|media URLs|\[mp4\]|\[m3u8\]|ffprobe:|no video|   - )" /tmp/video.txt | cut -c1-200 | head -120
           echo
+          echo "--- Feed tests (Digikala highlights feed) ---"
+          grep -hA6 "^FEED |" /tmp/video.txt | cut -c1-200 | head -40 || true
+          echo
           echo "--- Highlight articles found in your feeds ---"
           grep -h "^HIGHLIGHT" /tmp/video.txt | head -30 || true
+          echo
+          echo "--- Video inside those articles ---"
+          grep -h "^HLVIDEO" /tmp/video.txt | cut -c1-260 | head -12 || true
           echo
           echo "--- Video page check: RESULT ---"
           grep -h "^RESULT" /tmp/video.txt || echo "(no RESULT line: the step failed, open 'Video page check' and copy the error)"
