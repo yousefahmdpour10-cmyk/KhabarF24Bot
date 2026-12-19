@@ -52,6 +52,19 @@ MEDIA_RE = re.compile(
 ANCHOR_RE = re.compile(r"""<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", re.S | re.I)
 TAG_RE = re.compile(r"<[^>]+>")
 
+FEED_URLS = [
+    u
+    for u in re.split(
+        r"\s+",
+        os.getenv(
+            "FEED_URLS",
+            "https://www.digikala.com/mag/category/video/highlights/feed/ "
+            "https://www.digikala.com/mag/feed/",
+        ).strip(),
+    )
+    if u
+]
+
 results = []
 
 
@@ -216,6 +229,31 @@ def check(url, depth=0):
             check(target, depth + 1)
 
 
+def probe_feeds():
+    """آدرس‌های فید (مثلاً دسته‌ی «خلاصه بازی» دیجی‌کالا) واقعاً کار می‌کنند؟"""
+
+    print("\n" + "=" * 60 + "\nتست فیدها\n")
+
+    for url in FEED_URLS:
+        status, final, text, error = fetch(urllib.parse.quote(url, safe=":/?&=%#@+,;~!*'()[]$"))
+        items = re.findall(r"<item\b.*?</item>", text or "", re.S | re.I)
+        titles = []
+
+        for block in items:
+            t = re.search(r"<title[^>]*>(.*?)</title>", block, re.S | re.I)
+            l = re.search(r"<link[^>]*>(?:<!\[CDATA\[)?\s*(https?://[^<\s\]]+)", block, re.S | re.I)
+            titles.append((
+                re.sub(r"<!\[CDATA\[|\]\]>", "", t.group(1)).strip() if t else "",
+                l.group(1) if l else "",
+            ))
+
+        highlights = [x for x in titles if "خلاصه بازی" in x[0]]
+        print(f"FEED | {url} | status={status or 'ERR'} | items={len(titles)} | highlight_items={len(highlights)}" + (f" | {error}" if error else ""))
+
+        for title, link in (highlights or titles)[:5]:
+            print(f"        {flat(title, 80)} | {link[:100]}")
+
+
 def scan_highlights():
     """خبرهای «خلاصه بازی» در فیدهای فارسی خودِ ربات: کدام منبع الان دارد؟"""
 
@@ -226,12 +264,34 @@ def scan_highlights():
         found = articles.find_highlight_articles(load_sources())
     except Exception as exc:
         print(f"\n(highlight scan skipped: {type(exc).__name__}: {exc})")
-        return
+        return []
 
     print("\n" + "=" * 60 + f"\nخبرهای «خلاصه بازی» در فیدهای فارسی تو: {len(found)}\n")
 
     for source, title, link in found[:30]:
         print(f"HIGHLIGHT | {source} | {title[:80]} | {link[:100]}")
+
+    return found
+
+
+def check_highlight_articles(found, limit: int = 8):
+    """در هر خبر «خلاصه بازی» ویدئو هست؟ مدتش چقدر است؟"""
+
+    print("\n" + "=" * 60 + "\nویدئو داخل خبرهای «خلاصه بازی»\n")
+
+    for source, title, link in found[:limit]:
+        status, final, html, error = fetch(urllib.parse.quote(link, safe=":/?&=%#@+,;~!*'()[]$"))
+        video = ""
+        duration_text = "-"
+
+        if status == 200:
+            video = extract_page_media(html, final)[0]
+
+            if video:
+                duration, note = ffprobe(video, f"{urlparse(final).scheme}://{urlparse(final).netloc}/")
+                duration_text = f"{duration:.0f}s {note}" if duration else f"unreadable ({note[:40]})"
+
+        print(f"HLVIDEO | {source} | {flat(title, 55)} | status={status or 'ERR'} | video={video[:90] or 'none'} | {duration_text}")
 
 
 def main():
@@ -241,7 +301,9 @@ def main():
         check(url)
 
     if os.getenv("SCAN_HIGHLIGHTS", "1") != "0":
-        scan_highlights()
+        probe_feeds()
+        found = scan_highlights()
+        check_highlight_articles(found)
 
     print("\n" + "=" * 60)
 
