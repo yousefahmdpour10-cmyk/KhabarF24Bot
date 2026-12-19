@@ -18,6 +18,11 @@ from . import providers
 from .amounts import parse_amount, to_ascii
 from .catalog import CAR_RANGE, CARS, PHONE_BRANDS, PHONE_RANGE, PHONES
 
+# قیمت خودرو: فقط خبرِ «امروز / بازار آزاد» قابل‌اعتماد است. صفحه‌ی ثابتی با
+# عنوان کلی «قیمت خودرو» ممکن است قیمت «کارخانه» را نشان بدهد (در اجرای
+# ۱۸ آذر دنا ۳۸۰ میلیون بود به‌جای ۳٫۳ میلیارد) و با بازار آزاد قاطی می‌شود.
+SPECIFIC_TITLE_HINTS = {"cars": ("امروز", "بازار آزاد")}
+
 KEYWORDS = {
     "cars": ("قیمت خودرو", "قیمت ماشین", "قیمت روز خودرو", "جدول قیمت خودرو"),
     "phones": (
@@ -141,12 +146,34 @@ def extract_rows(html: str) -> List[Tuple[str, List[int]]]:
 
     for table in soup.find_all("table"):
         first = table.find("tr")
-        header = to_ascii(first.get_text(" ", strip=True)) if first else ""
+        header_cells = (
+            [c.get_text(" ", strip=True) for c in first.find_all(["td", "th"])]
+            if first
+            else []
+        )
+        header = to_ascii(" ".join(header_cells))
         million = bool(re.search(r"میلیون\s*تومان", header))
+
+        # جدولی که ستون «بازار» دارد (کنار «کارخانه»): فقط همان ستون
+        market_idx = next(
+            (
+                i
+                for i, h in enumerate(header_cells)
+                if "بازار" in norm_fa(h) and "کارخانه" not in norm_fa(h)
+            ),
+            None,
+        )
 
         for tr in table.find_all("tr"):
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["td", "th"])]
             price_cells = [c for c in cells if is_price_cell(c)]
+
+            if (
+                market_idx is not None
+                and market_idx < len(cells)
+                and is_price_cell(cells[market_idx])
+            ):
+                price_cells = [cells[market_idx]]
 
             # جدول «قیمت (میلیون تومان)»: عدد ساده مثل 582 یا 582.5 یعنی میلیون
             if million and not price_cells:
@@ -170,8 +197,18 @@ def extract_rows(html: str) -> List[Tuple[str, List[int]]]:
     return rows
 
 
-def match_items(rows, patterns: Dict[str, str], price_range) -> Tuple[Dict[str, int], List[str]]:
-    """{نام: قیمت} با اولین ردیفِ مطابق و داخل بازه‌ی منطقی؛ و توضیح برای لاگ."""
+def match_items(
+    rows,
+    patterns: Dict[str, str],
+    price_range,
+    prefer: str = "first",
+) -> Tuple[Dict[str, int], List[str]]:
+    """
+    {نام: قیمت} با اولین ردیفِ مطابق و داخل بازه‌ی منطقی؛ و توضیح برای لاگ.
+
+    prefer="max": اگر ردیف چند عدد معتبر دارد (کارخانه، بازار، تغییر) بزرگ‌ترین؛
+    برای خودرو، چون قیمت بازار از کارخانه بالاتر است و ستون تغییر کوچک.
+    """
 
     found, notes = {}, []
     low, high = price_range
@@ -182,14 +219,20 @@ def match_items(rows, patterns: Dict[str, str], price_range) -> Tuple[Dict[str, 
 
         for row_name, amounts in rows:
             if regex.search(row_name):
-                value = next((a for a in amounts if low <= a <= high), None)
+                valid = [a for a in amounts if low <= a <= high]
+                value = (max(valid) if prefer == "max" else valid[0]) if valid else None
 
                 if value:
-                    candidates.append((value, row_name))
+                    candidates.append((value, row_name, amounts))
 
         if candidates:
             found[name] = candidates[0][0]
-            notes.append(f"{name}: {candidates[0][0]:,} <- «{candidates[0][1][:60]}»" + (f" (+{len(candidates) - 1} more rows)" if len(candidates) > 1 else ""))
+            shown = ", ".join(f"{a:,}" for a in candidates[0][2][:4])
+            notes.append(
+                f"{name}: {candidates[0][0]:,} <- «{candidates[0][1][:60]}» "
+                f"[row amounts: {shown}]"
+                + (f" (+{len(candidates) - 1} more rows)" if len(candidates) > 1 else "")
+            )
         else:
             notes.append(f"{name}: NOT FOUND")
 
@@ -239,7 +282,22 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
         candidates = articles.get(group, [])
         notes.append(f"{group}: {len(candidates)} candidate articles in your feeds")
 
-        for source_name, title, link in candidates[:4]:
+        fetched = 0
+
+        for source_name, title, link in candidates:
+            hints = SPECIFIC_TITLE_HINTS.get(group)
+
+            if hints and not any(norm_fa(h) in norm_fa(title) for h in hints):
+                notes.append(
+                    f"  [skipped] {source_name}: «{title[:50]}» (generic title; "
+                    f"could be factory prices, not market prices)"
+                )
+                continue
+
+            if fetched >= 4:
+                break
+
+            fetched += 1
             status, html, error = providers.http_get(link, timeout=20)
             notes.append(f"  [{status or 'ERR'}] {source_name}: {title[:60]} | {link[:90]}" + (f" | {error}" if error else ""))
 
@@ -254,7 +312,12 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
                 brands = brand_rows(rows)
 
             remaining = {k: v for k, v in patterns.items() if k not in bucket}
-            found, detail = match_items(rows, remaining, price_range)
+            found, detail = match_items(
+                rows,
+                remaining,
+                price_range,
+                prefer="max" if group == "cars" else "first",
+            )
             bucket.update(found)
             notes += ["      " + d for d in detail]
 
