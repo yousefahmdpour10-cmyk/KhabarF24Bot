@@ -31,6 +31,11 @@ RETRY_MINUTES = 10
 CORE_KEYS = ("gold18", "coin_full", "ounce", "usd", "usdt", "btc")
 MIN_CORE = 4
 
+# خبر قیمت خودرو معمولاً کمی بعد از ۹ می‌آید: تا ۰۹:۳۰ منتظر می‌مانیم (هر ۱۰ دقیقه
+# دوباره)، بعد از آن بدون خودرو (یا با آنچه پیدا شده) منتشر می‌شود.
+SOFT_WAIT_MINUTES = 30
+SOFT_MIN_CARS = 5
+
 
 def _scheduled_time(now: datetime) -> datetime:
     return now.replace(hour=POST_HOUR, minute=POST_MINUTE, second=0, microsecond=0)
@@ -112,6 +117,16 @@ async def maybe_publish(publisher, sources, now: Optional[datetime] = None, stat
         logger.warning(
             "DAILY_PRICES | only %d/%d core prices available; not posting, will retry in %d min | %s",
             core, len(CORE_KEYS), RETRY_MINUTES, " || ".join(notes[:4]),
+        )
+        return "retry"
+
+    if (
+        len(prices.get("cars") or {}) < SOFT_MIN_CARS
+        and now < scheduled + timedelta(minutes=SOFT_WAIT_MINUTES)
+    ):
+        logger.info(
+            "DAILY_PRICES | only %d cars so far; waiting until %02d:%02d for today's car-price articles",
+            len(prices.get("cars") or {}), POST_HOUR, POST_MINUTE + SOFT_WAIT_MINUTES,
         )
         return "retry"
 
