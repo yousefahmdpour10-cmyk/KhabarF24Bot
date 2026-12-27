@@ -47,6 +47,13 @@ class ContentGenerator:
         )
 
     async def process(self, news: RawNews) -> RawNews:
+        # پست‌های آماده (خلاصه‌ی بازی، قیمت و ...) متن خودشان را دارند؛ بدون Gemini
+        if getattr(news, "prebuilt_text", None):
+            news.content_generated = True
+            news.ai_paused = False
+            news.junk_content = False
+            return news
+
         # متن محتوا و خلاصه را جداگانه دریافت می‌کنیم.
         content = str(getattr(news, "content", "") or "").strip()
         summary = str(getattr(news, "summary", "") or "").strip()
