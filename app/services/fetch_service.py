@@ -14,6 +14,7 @@ from app.fetchers.website_fetcher import WebsiteFetcher
 from app.fetchers.api_fetcher import APIFetcher
 from app.fetchers.social_fetcher import SocialFetcher
 from app.fetchers.sports_api_fetcher import SportsApiFetcher
+from app.fetchers.highlights_fetcher import HighlightsFetcher
 
 from app.models.news_source import NewsSource
 from app.models.raw_news import RawNews
@@ -101,6 +102,14 @@ class FetchService:
             ):
 
                 fetcher = SportsApiFetcher(source)
+
+            # ------------------------------------------------
+            # خلاصه‌ی بازی‌های مهم (ویدئو)
+            # ------------------------------------------------
+
+            elif source_type == "highlights":
+
+                fetcher = HighlightsFetcher(source)
 
             # ------------------------------------------------
             # API
