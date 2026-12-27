@@ -23,6 +23,41 @@ from .catalog import CAR_RANGE, CARS, PHONE_BRANDS, PHONE_RANGE, PHONES
 # ۱۸ آذر دنا ۳۸۰ میلیون بود به‌جای ۳٫۳ میلیارد) و با بازار آزاد قاطی می‌شود.
 SPECIFIC_TITLE_HINTS = {"cars": ("امروز", "بازار آزاد")}
 
+# جدول‌های «بازار» فقط از خبرهایی خوانده می‌شود که برند را هم در عنوان داشته
+# باشند («قیمت خودروهای ایران خودرو / سایپا امروز»). جدول «قیمت خودروهای داخلی
+# امروز» (جهان‌نیوز، ۲۹ آذر) عددهایی داد که با بازار نمی‌خواند (کوییک ۹۹۰ میلیون
+# به‌جای حدود ۲ میلیارد).
+CAR_BRAND_WORDS = ("ایران خودرو", "سایپا")
+
+_JALALI_DATE = re.compile(
+    r"(\d{1,2})\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)"
+)
+
+
+def car_title_problem(title: str, now=None) -> str:
+    """متن مشکل (برای لاگ) یا رشته‌ی خالی اگر عنوان قابل‌اعتماد است."""
+
+    plain = norm_fa(title)
+
+    if not any(norm_fa(h) in plain for h in SPECIFIC_TITLE_HINTS["cars"]):
+        return "generic title (could be factory prices)"
+
+    if not any(norm_fa(b) in plain for b in CAR_BRAND_WORDS):
+        return "no brand in the title (Iran Khodro / Saipa tables are the verified ones)"
+
+    match = _JALALI_DATE.search(plain)
+
+    if match:
+        from .jalali import MONTHS, now_tehran, to_jalali
+
+        _, today_month, today_day = to_jalali(now or now_tehran())
+        day, month = int(match.group(1)), MONTHS.index(match.group(2)) + 1
+
+        if (day, month) != (today_day, today_month):
+            return f"stale: dated {day} {match.group(2)}, not today"
+
+    return ""
+
 KEYWORDS = {
     "cars": ("قیمت خودرو", "قیمت ماشین", "قیمت روز خودرو", "جدول قیمت خودرو"),
     "phones": (
@@ -285,14 +320,12 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
         fetched = 0
 
         for source_name, title, link in candidates:
-            hints = SPECIFIC_TITLE_HINTS.get(group)
+            if group == "cars":
+                problem = car_title_problem(title)
 
-            if hints and not any(norm_fa(h) in norm_fa(title) for h in hints):
-                notes.append(
-                    f"  [skipped] {source_name}: «{title[:50]}» (generic title; "
-                    f"could be factory prices, not market prices)"
-                )
-                continue
+                if problem:
+                    notes.append(f"  [skipped] {source_name}: «{title[:50]}» ({problem})")
+                    continue
 
             if fetched >= 4:
                 break
