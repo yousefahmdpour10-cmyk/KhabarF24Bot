@@ -18,6 +18,7 @@ from . import providers
 from .amounts import parse_amount, to_ascii
 from .catalog import CAR_RANGE, CARS, PHONE_BRANDS, PHONE_RANGE, PHONES
 from . import phones as phones_mod
+from . import telegram_cars
 
 # قیمت خودرو: فقط خبرِ «امروز / بازار آزاد» قابل‌اعتماد است. صفحه‌ی ثابتی با
 # عنوان کلی «قیمت خودرو» ممکن است قیمت «کارخانه» را نشان بدهد (در اجرای
@@ -391,6 +392,18 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
 
             if len(bucket) == len(patterns):
                 break
+
+    # قیمت ساعتی از کانال تلگرام (اگر تنظیم و تازه باشد) جای قیمت روزانه‌ی خبرها را می‌گیرد
+    tg_cars, tg_notes = telegram_cars.collect()
+    notes += tg_notes
+
+    for name, value in tg_cars.items():
+        old = cars.get(name)
+
+        if old and abs(value - old) / old > 0.15:
+            notes.append(f"  [WARN] {name}: telegram {value:,} differs >15% from article {old:,}; telegram used")
+
+        cars[name] = value
 
     cars = {name: cars[name] for name in CARS if name in cars}
 
