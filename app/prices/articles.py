@@ -17,6 +17,7 @@ from bs4 import BeautifulSoup
 from . import providers
 from .amounts import parse_amount, to_ascii
 from .catalog import CAR_RANGE, CARS, PHONE_BRANDS, PHONE_RANGE, PHONES
+from . import phones as phones_mod
 
 # قیمت خودرو: فقط خبرِ «امروز / بازار آزاد» قابل‌اعتماد است. صفحه‌ی ثابتی با
 # عنوان کلی «قیمت خودرو» ممکن است قیمت «کارخانه» را نشان بدهد (در اجرای
@@ -310,9 +311,46 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
     phones: Dict[str, int] = {}
     brands: Dict[str, List[str]] = {}
 
+    # ---- گوشی: فقط از «یک» جدول (بیشترین مدل)؛ هرگز قاطی‌کردن چند خبر ----
+    phone_candidates = articles.get("phones", [])
+    notes.append(f"phones: {len(phone_candidates)} candidate articles in your feeds")
+    best = None
+    fetched_phones = 0
+
+    for source_name, title, link in phone_candidates:
+        if fetched_phones >= 4:
+            break
+
+        fetched_phones += 1
+        status, html, error = providers.http_get(link, timeout=20)
+        notes.append(f"  [{status or 'ERR'}] {source_name}: {title[:60]} | {link[:90]}" + (f" | {error}" if error else ""))
+
+        if status != 200:
+            continue
+
+        rows = extract_rows(html)
+        models = phones_mod.models_from_rows(rows)
+        notes.append(f"      rows with prices: {len(rows)} | phone models found: {len(models)}")
+
+        if len(models) >= phones_mod.MIN_MODELS and (best is None or len(models) > len(best[1])):
+            best = (rows, models, source_name, title)
+
+    if best:
+        rows, models, source_name, title = best
+        problem = phones_mod.inconsistent(models)
+
+        if problem:
+            notes.append(f"      [phones omitted] inconsistent table: {problem}")
+        else:
+            phones.update(phones_mod.select_for_post(models))
+            brands = brand_rows(rows)
+            notes.append(f"      [phones] one table used: {source_name}: «{title[:50]}» -> {len(phones)} lines")
+            notes += [f"        {name}: {value:,}" for name, value in list(phones.items())[:40]]
+    else:
+        notes.append("      [phones omitted] no single table with enough models")
+
     for group, patterns, price_range, bucket in (
         ("cars", CARS, CAR_RANGE, cars),
-        ("phones", PHONES, PHONE_RANGE, phones),
     ):
         candidates = articles.get(group, [])
         notes.append(f"{group}: {len(candidates)} candidate articles in your feeds")
@@ -341,9 +379,6 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
             notes.append(f"      table/list rows with prices: {len(rows)}")
             notes.append("      row names: " + " ; ".join(name[:34] for name, _ in rows[:30]))
 
-            if group == "phones" and not brands:
-                brands = brand_rows(rows)
-
             remaining = {k: v for k, v in patterns.items() if k not in bucket}
             found, detail = match_items(
                 rows,
@@ -356,5 +391,7 @@ def collect_article_prices(sources) -> Tuple[Dict, Dict, List[str], Dict]:
 
             if len(bucket) == len(patterns):
                 break
+
+    cars = {name: cars[name] for name in CARS if name in cars}
 
     return cars, phones, notes, brands
