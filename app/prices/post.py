@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from .amounts import fa_number
-from .jalali import format_jalali, format_time, now_tehran
+from .jalali import clock_emoji, format_jalali_numeric, format_time_latin, now_tehran
 
 STATE_PATH = Path(__file__).resolve().parents[2] / "data" / "state" / "prices.json"
 
@@ -95,7 +95,7 @@ def build_price_body(
     omitted: List[str] = []
     blocks: List[List[str]] = [[
         "💰 قیمت‌های امروز بازار",
-        f"📅 {format_jalali(now)} · ساعت {format_time(now)}",
+        f"📅 {format_jalali_numeric(now)} · {clock_emoji(now)} ساعت {format_time_latin(now)}",
     ]]
 
     def keep(key, value, label):
@@ -188,21 +188,13 @@ def save_state(state: Dict, path: Path = STATE_PATH) -> None:
     os.replace(tmp, path)
 
 
-def previous_prices(state: Dict, today: str) -> Dict:
-    """قیمت‌های «دیروز» (آخرین روزِ قبل از امروز)."""
-
-    if state.get("date") == today:
-        return state.get("previous") or {}
+def previous_prices(state: Dict, today: str = "") -> Dict:
+    """قیمت‌های «پست قبلی» (۳ پست در روز: ۰۹، ۱۵، ۲۲ ← فلش‌ها نسبت به پست قبلی)."""
 
     return state.get("latest") or {}
 
 
 def remember(state: Dict, today: str, prices: Dict) -> Dict:
-    """امروز را ذخیره می‌کند؛ اگر روز عوض شده، «آخرین» می‌شود «دیروز»."""
+    """این پست را به‌عنوان «آخرین» ذخیره می‌کند."""
 
-    if state.get("date") != today:
-        state = {"date": today, "previous": state.get("latest") or {}, "latest": prices}
-    else:
-        state = {**state, "latest": prices}
-
-    return state
+    return {**state, "date": today, "latest": prices}
