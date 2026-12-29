@@ -9,12 +9,12 @@ Catalog
 """
 
 # کانال‌های عمومی تلگرام با «لیست قیمت خودروهای داخلی» متنی و ساعتی (فقط نام کاربری
-# کانال، بدون @). تا خالی است فقط از خبرگزاری‌ها (روزی یک‌بار) خوانده می‌شود.
-# نمونه: CAR_TELEGRAM_CHANNELS = ("نام_کانال",)
+# کانال، بدون @). اگر خالی باشد فقط از خبرگزاری‌ها (روزی یک‌بار) خوانده می‌شود.
+# پیش‌فرض: t.me/mashincarnews (۷ دی ۱۴۰۵ با قیمت خبرها تا ~۳٪ می‌خواند)
 import os as _os
 
 CAR_TELEGRAM_CHANNELS = tuple(
-    x for x in _os.getenv("PRICE_CAR_CHANNELS", "").replace(",", " ").split() if x
+    x for x in _os.getenv("PRICE_CAR_CHANNELS", "mashincarnews").replace(",", " ").split() if x
 )
 
 CARS = {
