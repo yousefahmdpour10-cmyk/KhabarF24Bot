@@ -2,9 +2,19 @@ name: KhabarF24 Daily Weather
 
 on:
   schedule:
-    # هر روز ساعت 03:30 UTC، برابر با 07:00 صبح ایران
-    - cron: "30 3 * * *"
-  workflow_dispatch: {}
+    # ۰۳:۱۰ UTC = ۰۶:۴۰ تهران ← هوای امروز (پست معمولاً حدود ۰۷:۰۰ می‌نشیند)
+    - cron: "10 3 * * *"
+    # ۱۸:۴۰ UTC = ۲۲:۱۰ تهران ← پیش‌بینی هوای فردا
+    - cron: "40 18 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "کدام گزارش؟"
+        type: choice
+        default: today
+        options:
+          - today
+          - tomorrow
 
 concurrency:
   group: khabarf24-daily-weather
@@ -34,4 +44,5 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
           CHANNEL_USERNAME: ${{ secrets.CHANNEL_USERNAME }}
+          WEATHER_DAY: ${{ github.event_name == 'workflow_dispatch' && inputs.day || (github.event.schedule == '40 18 * * *' && 'tomorrow' || 'today') }}
         run: python weather_main.py
