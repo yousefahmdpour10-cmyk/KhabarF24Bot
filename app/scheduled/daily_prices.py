@@ -1,16 +1,18 @@
 """
 Daily Prices
 
-پست روزانه‌ی قیمت (طلا، سکه، ارز، گوشی، خودرو) هر روز ساعت ۰۹:۰۰ تهران.
+پست قیمت (طلا، سکه، ارز، گوشی، خودرو) سه بار در روز به وقت تهران:
+۰۹:۰۰، ۱۵:۰۰ و ۲۲:۰۰ (= ۰۵:۳۰، ۱۱:۳۰ و ۱۸:۳۰ UTC؛ تهران UTC+3:30 و بدون ساعت تابستانی).
 
-- ساعت تهران: UTC+3:30 (۰۹:۰۰ = ۰۵:۳۰ UTC). ربات هر ۶ ساعت اجرا می‌شود و
-  این حلقه هر دقیقه ساعت را می‌سنجد.
-- فقط یک‌بار در روز: تاریخ آخرین پست در data/state/prices.json (همان
-  پوشه‌ی cache) ذخیره می‌شود.
-- اگر ربات دیر برسد (یا اجرا قطع شده باشد) تا CATCHUP_HOURS ساعت بعد هم
-  می‌فرستد؛ بعد از آن آن روز را رد می‌کند (پست «صبح» ظهر معنی ندارد).
+- ربات هر ۶ ساعت اجرا می‌شود و این حلقه هر دقیقه ساعت را می‌سنجد.
+- هر نوبت فقط یک‌بار در روز: در data/state/prices.json (همان پوشه‌ی cache) ثبت می‌شود.
+- اگر ربات دیر برسد، تا CATCHUP_HOURS ساعت بعد از نوبت هم می‌فرستد؛ بعد از آن آن
+  نوبت را رد می‌کند (پست «۹ صبح» ظهر معنی ندارد).
 - دقت: اگر موارد اصلی کم بود (کمتر از MIN_CORE از ۶ تا)، پست نمی‌رود و هر
   RETRY_MINUTES دقیقه دوباره امتحان می‌شود؛ پست ناقص منتشر نمی‌شود.
+- فلش‌ها (🟢🔺 🔴🔻 ⚪) نسبت به «پست قبلی» هستند.
+- نوبت ۰۹:۰۰: اگر خودروها هنوز نیامده‌اند تا ۰۹:۳۰ صبر می‌کند (خبر قیمت خودرو
+  کمی بعد از ۹ می‌آید).
 """
 
 import asyncio
@@ -23,7 +25,7 @@ from app.utils.logger import logger
 from app.prices import articles, post, providers
 from app.prices.jalali import now_tehran
 
-POST_HOUR, POST_MINUTE = 9, 0
+POST_SLOTS = ((9, 0), (15, 0), (22, 0))
 CATCHUP_HOURS = 3
 CHECK_EVERY_SECONDS = 60
 RETRY_MINUTES = 10
@@ -37,8 +39,50 @@ SOFT_WAIT_MINUTES = 30
 SOFT_MIN_CARS = 5
 
 
-def _scheduled_time(now: datetime) -> datetime:
-    return now.replace(hour=POST_HOUR, minute=POST_MINUTE, second=0, microsecond=0)
+def _scheduled_time(now: datetime, slot=POST_SLOTS[0]) -> datetime:
+    return now.replace(hour=slot[0], minute=slot[1], second=0, microsecond=0)
+
+
+def _slot_key(slot) -> str:
+    return f"{slot[0]:02d}:{slot[1]:02d}"
+
+
+def _posted_slots(state: Dict, today: str) -> set:
+    done = set((state.get("posted_slots") or {}).get(today, []))
+
+    if state.get("posted_date") == today:  # نسخه‌ی قبلی (فقط ۰۹:۰۰)
+        done.add(_slot_key(POST_SLOTS[0]))
+
+    return done
+
+
+def pick_slot(now: datetime, state: Dict):
+    """(نوبت یا None، وضعیت): early | late | already | due."""
+
+    today = now.strftime("%Y-%m-%d")
+    done = _posted_slots(state, today)
+    waiting = missed = False
+
+    for slot in POST_SLOTS:
+        if _slot_key(slot) in done:
+            continue
+
+        scheduled = _scheduled_time(now, slot)
+
+        if now < scheduled:
+            waiting = True
+        elif now > scheduled + timedelta(hours=CATCHUP_HOURS):
+            missed = True
+        else:
+            return slot, "due"
+
+    if waiting:
+        return None, "early"
+
+    if missed:
+        return None, "late"
+
+    return None, "already"
 
 
 def _collect(sources, previous: Dict):
@@ -84,21 +128,17 @@ async def maybe_publish(publisher, sources, now: Optional[datetime] = None, stat
     path = state_path or post.STATE_PATH
     state = post.load_state(path)
 
-    if state.get("posted_date") == today:
-        return "already"
+    slot, status = pick_slot(now, state)
 
-    scheduled = _scheduled_time(now)
-
-    if now < scheduled:
-        return "early"
-
-    if now > scheduled + timedelta(hours=CATCHUP_HOURS):
-        if state.get("late_logged") != today:
-            logger.warning("DAILY_PRICES | window missed for %s; skipping today", today)
+    if slot is None:
+        if status == "late" and state.get("late_logged") != today:
+            logger.warning("DAILY_PRICES | window missed for %s; skipping that slot", today)
             state["late_logged"] = today
             post.save_state(state, path)
 
-        return "late"
+        return status
+
+    scheduled = _scheduled_time(now, slot)
 
     # بعد از یک تلاش ناموفق، تا RETRY_MINUTES دقیقه صبر
     last_try = state.get("last_try_ts")
@@ -121,12 +161,13 @@ async def maybe_publish(publisher, sources, now: Optional[datetime] = None, stat
         return "retry"
 
     if (
-        len(prices.get("cars") or {}) < SOFT_MIN_CARS
+        slot == POST_SLOTS[0]
+        and len(prices.get("cars") or {}) < SOFT_MIN_CARS
         and now < scheduled + timedelta(minutes=SOFT_WAIT_MINUTES)
     ):
         logger.info(
             "DAILY_PRICES | only %d cars so far; waiting until %02d:%02d for today's car-price articles",
-            len(prices.get("cars") or {}), POST_HOUR, POST_MINUTE + SOFT_WAIT_MINUTES,
+            len(prices.get("cars") or {}), slot[0], slot[1] + SOFT_WAIT_MINUTES,
         )
         return "retry"
 
@@ -145,11 +186,16 @@ async def maybe_publish(publisher, sources, now: Optional[datetime] = None, stat
 
     state = post.load_state(path)
     state = post.remember(state, today, prices)
-    state["posted_date"] = today
+    slots = {today: sorted(_posted_slots(state, today) | {_slot_key(slot)})}
+    state["posted_slots"] = slots
+    state.pop("posted_date", None)
     state.pop("last_try_ts", None)
     post.save_state(state, path)
 
-    logger.info("DAILY_PRICES | posted for %s | core=%d/%d | omitted=%d", today, core, len(CORE_KEYS), len(omitted))
+    logger.info(
+        "DAILY_PRICES | posted %s for %s | core=%d/%d | omitted=%d | chars=%d",
+        _slot_key(slot), today, core, len(CORE_KEYS), len(omitted), len(text),
+    )
     return "posted"
 
 
@@ -161,7 +207,7 @@ async def daily_prices_loop(publisher, deadline: float, sources=None) -> None:
 
         sources = load_sources()
 
-    logger.info("DAILY_PRICES | scheduler started (%02d:%02d Tehran, catch-up %dh)", POST_HOUR, POST_MINUTE, CATCHUP_HOURS)
+    logger.info("DAILY_PRICES | scheduler started (%s Tehran, catch-up %dh)", ", ".join(_slot_key(x) for x in POST_SLOTS), CATCHUP_HOURS)
 
     while time.monotonic() < deadline:
         try:
