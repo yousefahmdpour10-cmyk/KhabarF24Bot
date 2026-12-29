@@ -65,3 +65,29 @@ def format_time(value=None) -> str:
 
     value = value or now_tehran()
     return value.strftime("%H:%M").translate(_PERSIAN_DIGITS)
+
+
+def format_jalali_numeric(value=None) -> str:
+    """«1405/10/07» (رقم لاتین)."""
+
+    jy, jm, jd = to_jalali(value or now_tehran())
+    return f"{jy}/{jm:02d}/{jd:02d}"
+
+
+def format_time_latin(value=None) -> str:
+    """«09:00» (رقم لاتین)."""
+
+    return (value or now_tehran()).strftime("%H:%M")
+
+
+_CLOCKS_FULL = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"   # ۱۲، ۱، ۲ ... ۱۱
+_CLOCKS_HALF = "🕧🕜🕝🕞🕟🕠🕡🕢🕣🕤🕥🕦"   # ۱۲:۳۰، ۱:۳۰ ...
+
+
+def clock_emoji(value=None) -> str:
+    """ایموجی ساعتِ نزدیک‌ترین نیم‌ساعت (۰۹:۰۰ ← 🕘، ۱۵:۰۰ ← 🕒، ۲۲:۰۰ ← 🕙)."""
+
+    value = value or now_tehran()
+    half_hours = round((value.hour * 60 + value.minute) / 30) % 48
+    hour12 = (half_hours // 2) % 12
+    return (_CLOCKS_HALF if half_hours % 2 else _CLOCKS_FULL)[hour12]
