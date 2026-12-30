@@ -83,6 +83,17 @@ def _line(label, value, unit, previous, decimals=0) -> str:
     return f"{label}: {fa_number(value, decimals)}{unit}{change_arrow(value, previous)}"
 
 
+# خط جداکننده‌ی بخش‌ها (طبق خواست: ______ بعد از هر بخش)
+SEPARATOR = "_" * 25
+
+# گوشی: هر برند یک بلوک (عنوان، پیشوند نام‌ها)
+PHONE_GROUPS = (
+    ("📱 آیفون (تومان)", ("آیفون",)),
+    ("📱 سامسونگ (تومان)", ("سامسونگ",)),
+    ("📱 شیائومی و پوکو (تومان)", ("شیائومی", "پوکو")),
+)
+
+
 def build_price_body(
     prices: Dict,
     previous: Optional[Dict] = None,
@@ -93,10 +104,13 @@ def build_price_body(
     previous = previous or {}
     now = now or now_tehran()
     omitted: List[str] = []
-    blocks: List[List[str]] = [[
+    intro = [
         "💰 قیمت‌های امروز بازار",
         f"📅 {format_jalali_numeric(now)} · {clock_emoji(now)} ساعت {format_time_latin(now)}",
-    ]]
+    ]
+
+    # هر بلوک: (خط‌ها، فاصله‌ی یک‌خطی بین مدل‌ها؟)
+    blocks: List[Tuple[List[str], bool]] = []
 
     def keep(key, value, label):
         if value is None:
@@ -119,30 +133,55 @@ def build_price_body(
                 lines.append(_line(label, value, unit, previous.get(key), DECIMAL_KEYS.get(key, 0)))
 
         if lines:
-            blocks.append([title] + lines)
+            blocks.append(([title] + lines, False))
 
-    for key, title in (
-        ("phones", "📱 گوشی (تومان)"),
-        ("cars", "🚗 خودرو، بازار آزاد (تومان)"),
-    ):
-        group = prices.get(key) or {}
-        before = previous.get(key) or {}
+    def group_lines(group: Dict, before: Dict) -> List[str]:
         lines = []
 
         for name, value in group.items():
             if value is None:
                 omitted.append(f"{name}: no value")
             elif not is_sane(value, before.get(name)):
-                omitted.append(
-                    f"{name}: suspicious value {value} (yesterday {before.get(name)})"
-                )
+                omitted.append(f"{name}: suspicious value {value} (yesterday {before.get(name)})")
             else:
                 lines.append(_line(name, value, "", before.get(name)))
 
-        if lines:
-            blocks.append([title] + lines)
+        return lines
 
-    return "\n\n".join("\n".join(b) for b in blocks), omitted
+    # گوشی: هر برند یک بلوک جدا
+    phones = prices.get("phones") or {}
+    before_phones = previous.get("phones") or {}
+    used = set()
+
+    for title, prefixes in PHONE_GROUPS:
+        part = {n: v for n, v in phones.items() if n.startswith(prefixes)}
+        used |= set(part)
+        lines = group_lines(part, before_phones)
+
+        if lines:
+            blocks.append(([title] + lines, True))
+
+    rest = {n: v for n, v in phones.items() if n not in used}
+    lines = group_lines(rest, before_phones)
+
+    if lines:
+        blocks.append((["📱 گوشی (تومان)"] + lines, True))
+
+    lines = group_lines(prices.get("cars") or {}, previous.get("cars") or {})
+
+    if lines:
+        blocks.append((["🚗 خودرو، بازار آزاد (تومان)"] + lines, True))
+
+    rendered = []
+
+    for lines, spaced in blocks:
+        if spaced:
+            rendered.append(lines[0] + "\n" + "\n\n".join(lines[1:]))
+        else:
+            rendered.append("\n".join(lines))
+
+    text = "\n".join(intro) + "\n\n" + f"\n{SEPARATOR}\n".join(rendered)
+    return text, omitted
 
 
 def build_price_post(prices, previous=None, now=None, source_note: str = "") -> Tuple[str, List[str]]:
