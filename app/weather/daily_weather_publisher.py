@@ -120,12 +120,12 @@ def jalali_numeric(moment: datetime) -> str:
 
 
 _CLOCKS_FULL = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
-_CLOCKS_HALF = "🕧🕜🕝🕞🕟🕠🕡🕢🕣🕤🕥🕦"
 
 
 def clock_emoji(moment: datetime) -> str:
-    half_hours = round((moment.hour * 60 + moment.minute) / 30) % 48
-    return (_CLOCKS_HALF if half_hours % 2 else _CLOCKS_FULL)[(half_hours // 2) % 12]
+    """ایموجی ساعتِ نزدیک‌ترین ساعت (۰۷:۲۰ ← 🕖)."""
+
+    return _CLOCKS_FULL[((moment.hour * 60 + moment.minute + 30) // 60) % 12]
 
 
 # ============================================================
