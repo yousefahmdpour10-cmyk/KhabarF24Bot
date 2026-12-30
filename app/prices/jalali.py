@@ -85,9 +85,7 @@ _CLOCKS_HALF = "🕧🕜🕝🕞🕟🕠🕡🕢🕣🕤🕥🕦"   # ۱۲:۳۰�
 
 
 def clock_emoji(value=None) -> str:
-    """ایموجی ساعتِ نزدیک‌ترین نیم‌ساعت (۰۹:۰۰ ← 🕘، ۱۵:۰۰ ← 🕒، ۲۲:۰۰ ← 🕙)."""
+    """ایموجی ساعتِ نزدیک‌ترین ساعت (۰۹:۰۰ ← 🕘، ۰۷:۲۰ ← 🕖، ۲۲:۱۰ ← 🕙)."""
 
     value = value or now_tehran()
-    half_hours = round((value.hour * 60 + value.minute) / 30) % 48
-    hour12 = (half_hours // 2) % 12
-    return (_CLOCKS_HALF if half_hours % 2 else _CLOCKS_FULL)[hour12]
+    return _CLOCKS_FULL[((value.hour * 60 + value.minute + 30) // 60) % 12]
