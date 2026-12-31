@@ -13,6 +13,7 @@ from app.processors.duplicate import DuplicateChecker
 from app.processors.duplicate.story_match import is_same_story
 from app.processors.credibility import CredibilityChecker
 from app.processors.importance import ImportanceScorer
+from app.processors.refine import refine_classification
 
 from app.publishers.telegram_publisher import TelegramPublisher
 from app.utils.logger import logger
@@ -130,6 +131,14 @@ class NewsPipeline:
                     str(getattr(news, "title", "") or "")[:100],
                 )
                 return news
+
+            # دسته و رشته‌ی ورزشی را روی تیتر/خلاصه‌ی فارسیِ تولیدشده اصلاح می‌کنیم
+            before = (getattr(news, "category", None), getattr(news, "sport_name", None))
+            news = await refine_classification(news, self.sport)
+
+            if (getattr(news, "category", None), getattr(news, "sport_name", None)) != before:
+                category = getattr(news, "category", category)
+                sport_name = getattr(news, "sport_name", sport_name)
 
             # همین خبر قبلاً از منبع دیگری منتشر شده (تیتر فارسی تقریباً
             # یکسان)؛ دوباره منتشر نمی‌شود.
