@@ -10,4 +10,7 @@ deep-translator
 langdetect==1.0.9
 Pillow
 schedule
-# force rebuild: bust Railway's cached copy layer so new files are picked up
+tweepy>=4.14.0
+httpx>=0.27.0
+
+force rebuild: bust Railway's cached copy layer so new files are picked up
