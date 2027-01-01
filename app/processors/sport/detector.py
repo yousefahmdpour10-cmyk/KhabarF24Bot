@@ -1,4 +1,3 @@
-
 """
 Sport Detector
 
@@ -34,9 +33,8 @@ from app.utils.text_matching import keyword_in_text
 # Configuration
 # ----------------------------------------------------------------------
 
-MIN_SPORT_SCORE = 2
-
-MAX_NORMAL_KEYWORD_BONUS = 2
+MIN_SPORT_SCORE = 1          # قبلاً 2 بود - کاهش داده شد تا تشخیص آسان‌تر شود
+MAX_NORMAL_KEYWORD_BONUS = 3 # قبلاً 2 بود
 MAX_EXTRA_STRONG_BONUS = 2
 
 GENERIC_SPORT_HINTS = {
@@ -66,18 +64,6 @@ PERSIAN_LANGUAGES = {
 
 # ----------------------------------------------------------------------
 # Sport specialization hierarchy
-# ----------------------------------------------------------------------
-#
-# اگر رشته تخصصی با کلیدواژه قوی شناسایی شود،
-# رشته مادر از رقابت حذف می‌شود.
-#
-# مثال:
-# beach_volleyball -> volleyball
-# ice_hockey      -> hockey
-# beach_soccer    -> football
-#
-# این کار مانع از آن می‌شود که یک خبر تخصصی
-# با نام رشته عمومی منتشر شود.
 # ----------------------------------------------------------------------
 
 SPECIALIZATION_PARENTS = {
@@ -195,7 +181,6 @@ def _build_alias_map() -> dict:
             if normalized_alias:
                 candidates[normalized_alias].add(sport_id)
 
-    # aliasهای مشترک و مبهم عمداً وارد نقشه نمی‌شوند.
     return {
         alias: next(iter(sport_ids))
         for alias, sport_ids in candidates.items()
@@ -421,9 +406,7 @@ def _calculate_scores(text: str) -> dict:
 def _apply_specialization_priority(scores: dict) -> dict:
     """
     حذف رشته مادر در صورت تشخیص قطعی رشته تخصصی.
-
-    فقط strong_hits باعث حذف رشته مادر می‌شود؛
-    تطبیق یک کلیدواژه عادی برای این کار کافی نیست.
+    فقط strong_hits باعث حذف رشته مادر می‌شود.
     """
 
     suppressed_parents = set()
@@ -445,7 +428,6 @@ def _apply_specialization_priority(scores: dict) -> dict:
                 "SPORT_PARENT_SUPPRESSED | "
                 f"parent={parent_sport}"
             )
-
             scores.pop(parent_sport, None)
 
     return scores
@@ -454,9 +436,8 @@ def _apply_specialization_priority(scores: dict) -> dict:
 def _select_best_sport(scores: dict) -> Optional[str]:
     """
     انتخاب بهترین رشته.
-
     اگر دو رشته امتیاز و اختصاصی‌بودن یکسان داشته باشند،
-    بدون راهنمای معتبر منبع، انتخاب انجام نمی‌شود.
+    انتخاب انجام نمی‌شود تا از انتخاب تصادفی جلوگیری شود.
     """
 
     if not scores:
@@ -488,7 +469,6 @@ def _select_best_sport(scores: dict) -> Optional[str]:
                 f"second={second_sport} | "
                 f"score={best_data['score']}"
             )
-
             return None
 
     return best_sport
@@ -582,9 +562,6 @@ class SportDetector:
 
         if existing_sport:
 
-            # اگر رشته قبلی، رشته مادر باشد و متن خبر
-            # رشته تخصصی آن را با کلیدواژه قوی ثابت کند،
-            # اجازه می‌دهیم تشخیص جدید جایگزین شود.
             has_specialized_child = any(
                 parent == existing_sport
                 and child in scores
@@ -595,9 +572,7 @@ class SportDetector:
             if not has_specialized_child:
 
                 _fill_sport_metadata(news, existing_sport)
-
                 _fill_league_if_missing(news, text)
-
                 return news
 
         elif existing_value:
@@ -606,7 +581,6 @@ class SportDetector:
                 "SPORT_INVALID_EXISTING_VALUE | "
                 f"value={existing_value!r}"
             )
-
             _clear_sport(news)
 
         # --------------------------------------------------------------
@@ -668,8 +642,6 @@ class SportDetector:
                 default=0,
             )
 
-            # hint فقط زمانی حق انتخاب دارد که شواهد متنی
-            # کافی داشته باشد و بیش از یک امتیاز عقب نباشد.
             if (
                 hint_score >= MIN_SPORT_SCORE
                 and hint_score >= top_score - 1
@@ -730,7 +702,6 @@ class SportDetector:
     async def process(self, news: RawNews) -> RawNews:
         """
         سازگاری با قرارداد NewsPipeline.
-
         منطق اصلی تشخیص در detect نگهداری می‌شود.
         """
         return await self.detect(news)
