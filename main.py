@@ -690,6 +690,15 @@ async def main(max_cycles=None):
     except Exception:
         logger.exception("Daily price post is disabled")
 
+    # هواشناسی ۰۷:۰۰ (امروز) و ۲۲:۰۰ (فردا) از داخل ربات؛ cron گیت‌هاب دقیق نیست
+    try:
+        from app.scheduled.weather_posts import weather_posts_loop
+
+        tasks.append(asyncio.create_task(weather_posts_loop(deadline)))
+
+    except Exception:
+        logger.exception("Weather posts are disabled")
+
     try:
         # اولین خبرها که رسید (معمولاً اول ESPN) انتشار شروع می‌شود؛
         # منتظر تمام‌شدن دریافت ۲۰۰ منبع نمی‌مانیم.
